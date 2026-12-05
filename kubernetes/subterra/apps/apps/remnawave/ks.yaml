@@ -25,7 +25,7 @@ spec:
   postBuild:
     substitute:
       APP: remnawave
-      KOPIUR_CLAIM: remnawave-bot-data-v2
+      KOPIUR_CLAIM: remnawave-bot-data-v3
       KOPIUR_MOVER_UID: "0"
       KOPIUR_MOVER_GID: "0"
       KOPIUR_MOVER_FSGID: "1000"

@@ -606,7 +606,7 @@ spec:
       bot-data:
         enabled: true
         type: persistentVolumeClaim
-        existingClaim: remnawave-bot-data-v2
+        existingClaim: remnawave-bot-data-v3
         advancedMounts:
           bot:
             app:
