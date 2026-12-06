@@ -1371,7 +1371,7 @@
       "pluginVersion": "10.0.0",
       "targets": [
         {
-          "expr": "remnawave_node_online_users{instance=~\"$instance\"} * on(node_uuid) group_left(node_name, node_country_emoji) remnawave_node_basic_info{instance=~\"$instance\", node_name=~\"$node\"}",
+          "expr": "max by (namespace, node_uuid) (remnawave_node_online_users{instance=~\"$instance\"}) * on (namespace, node_uuid) group_left (node_name, node_country_emoji) max by (namespace, node_uuid, node_name, node_country_emoji) (remnawave_node_basic_info{instance=~\"$instance\", node_name=~\"$node\"})",
           "legendFormat": "{{node_country_emoji}} {{node_name}}",
           "refId": "A"
         }
@@ -1433,9 +1433,11 @@
       "pluginVersion": "10.0.0",
       "targets": [
         {
-          "expr": "sort_desc(remnawave_node_online_users{instance=~\"$instance\"} * on(node_uuid) group_left(node_name, node_country_emoji) remnawave_node_basic_info{instance=~\"$instance\", node_name=~\"$node\"})",
+          "expr": "sort_desc(max by (namespace, node_uuid) (remnawave_node_online_users{instance=~\"$instance\"}) * on (namespace, node_uuid) group_left (node_name, node_country_emoji) max by (namespace, node_uuid, node_name, node_country_emoji) (remnawave_node_basic_info{instance=~\"$instance\", node_name=~\"$node\"}))",
           "legendFormat": "{{node_country_emoji}} {{node_name}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "title": "Online Users per Node (Now)",
@@ -1524,7 +1526,7 @@
       "pluginVersion": "10.0.0",
       "targets": [
         {
-          "expr": "remnawave_node_status{instance=~\"$instance\"} * on(node_uuid) group_left(node_name, node_country_emoji) remnawave_node_basic_info{instance=~\"$instance\", node_name=~\"$node\"}",
+          "expr": "max by (namespace, node_uuid) (remnawave_node_status{instance=~\"$instance\"}) * on (namespace, node_uuid) group_left (node_name, node_country_emoji) max by (namespace, node_uuid, node_name, node_country_emoji) (remnawave_node_basic_info{instance=~\"$instance\", node_name=~\"$node\"})",
           "legendFormat": "{{node_country_emoji}} {{node_name}}",
           "refId": "A"
         }
