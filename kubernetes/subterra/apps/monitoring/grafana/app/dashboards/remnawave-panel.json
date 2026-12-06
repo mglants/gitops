@@ -2738,28 +2738,28 @@
       "pluginVersion": "10.0.0",
       "targets": [
         {
-          "expr": "remnawave_node_basic_info{instance=~\"$instance\", node_name=~\"$node\"}",
+          "expr": "label_join(remnawave_node_basic_info{instance=~\"$instance\", node_name=~\"$node\"}, \"node_key\", \"/\", \"instance\", \"node_uuid\")",
           "format": "table",
           "instant": true,
           "legendFormat": "",
           "refId": "A"
         },
         {
-          "expr": "remnawave_node_system_info{instance=~\"$instance\"}",
+          "expr": "label_join(remnawave_node_system_info{instance=~\"$instance\"} and on (instance, node_uuid) remnawave_node_basic_info{instance=~\"$instance\", node_name=~\"$node\"}, \"node_key\", \"/\", \"instance\", \"node_uuid\")",
           "format": "table",
           "instant": true,
           "legendFormat": "",
           "refId": "B"
         },
         {
-          "expr": "remnawave_node_uptime_seconds{instance=~\"$instance\"}",
+          "expr": "label_join(remnawave_node_uptime_seconds{instance=~\"$instance\"} and on (instance, node_uuid) remnawave_node_basic_info{instance=~\"$instance\", node_name=~\"$node\"}, \"node_key\", \"/\", \"instance\", \"node_uuid\")",
           "format": "table",
           "instant": true,
           "legendFormat": "",
           "refId": "C"
         },
         {
-          "expr": "remnawave_node_cpu_count{instance=~\"$instance\"}",
+          "expr": "label_join(remnawave_node_cpu_count{instance=~\"$instance\"} and on (instance, node_uuid) remnawave_node_basic_info{instance=~\"$instance\", node_name=~\"$node\"}, \"node_key\", \"/\", \"instance\", \"node_uuid\")",
           "format": "table",
           "instant": true,
           "legendFormat": "",
@@ -2769,24 +2769,34 @@
       "title": "Node System Info",
       "transformations": [
         {
-          "id": "merge",
-          "options": {}
+          "id": "joinByField",
+          "options": {
+            "byField": "node_key",
+            "mode": "outerTabular"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "node_country_emoji",
+                "node_name",
+                "provider_name",
+                "hostname",
+                "cpu_model",
+                "Value #D",
+                "arch",
+                "platform",
+                "release",
+                "Value #C"
+              ]
+            }
+          }
         },
         {
           "id": "organize",
           "options": {
-            "excludeByName": {
-              "Time": true,
-              "Value #A": true,
-              "Value #B": true,
-              "__name__": true,
-              "app": true,
-              "instance": true,
-              "job": true,
-              "node_uuid": true,
-              "tags": true,
-              "version": true
-            },
             "indexByName": {
               "node_country_emoji": 0,
               "node_name": 1,
