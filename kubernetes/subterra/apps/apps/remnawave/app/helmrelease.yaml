@@ -324,7 +324,7 @@ spec:
               startup: {enabled: false}
             image:
               repository: ghcr.io/remnashop/remnashop
-              tag: dev-telegram@sha256:cf6b7720f24a74be15d8fea6d68f18264f087c1be78f55cb31bb0b678ecd88c6
+              tag: dev-telegram@sha256:7d471eeaa19ba649694f75a6526329eca9acd376815129804939206882a39dba
               pullPolicy: Always
             command: ["/bin/sh", "-c"]
             args: ['until wget -qO- http://127.0.0.1:5000/readyz >/dev/null; do sleep 5; done; exec /opt/remnashop/docker-entrypoint.sh telegram']
