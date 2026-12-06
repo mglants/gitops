@@ -1,0 +1,29 @@
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: external-nodes
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: external-nodes
+  scrapeInterval: 15s
+  scheme: HTTPS
+  tlsConfig:
+    serverName: ${NODE_EXPORTER_TLS_SERVER_NAME}
+  basicAuth:
+    username:
+      name: node-exporter-auth
+      key: username
+    password:
+      name: node-exporter-auth
+      key: password
+  fileSDConfigs:
+    - files:
+        - /etc/prometheus/secrets/node-exporter-targets/targets.json
+  metricRelabelings:
+    - action: replace
+      sourceLabels: [__name__, instance]
+      regex: 'node_uname_info;(.+)'
+      targetLabel: nodename

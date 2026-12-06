@@ -5,3 +5,20 @@ resources:
   - helmrelease.yaml
   - pvc.yaml
   - externalsecret.yaml
+configMapGenerator:
+  - name: grafana-dashboard-ipregion
+    files:
+      - dashboards/ipregion.json
+      - dashboards/ipregion-fleet.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+  # Grafana.com dashboard 25576, revision 1
+  - name: grafana-dashboard-remnawave
+    files:
+      - dashboards/remnawave-panel.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"

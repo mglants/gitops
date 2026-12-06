@@ -21,6 +21,9 @@ spec:
     crds: CreateReplace
   upgrade:
     crds: CreateReplace
+  valuesFrom:
+    - kind: ConfigMap
+      name: external-node-mount
   values:
     kubeApiServer:
       enabled: true

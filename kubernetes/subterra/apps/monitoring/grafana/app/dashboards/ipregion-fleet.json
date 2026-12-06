@@ -1,0 +1,109 @@
+{
+  "uid": "ipregion-fleet-regions",
+  "title": "IPRegion fleet regions",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": [
+    "ipregion"
+  ],
+  "timezone": "browser",
+  "refresh": "1m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "regex": "/^Prometheus$/",
+        "refresh": 1
+      },
+      {
+        "name": "group",
+        "label": "Checks",
+        "type": "custom",
+        "query": "platforms,geoip,cdn",
+        "current": {
+          "text": "platforms",
+          "value": "platforms"
+        },
+        "options": [
+          {
+            "text": "platforms",
+            "value": "platforms",
+            "selected": true
+          },
+          {
+            "text": "geoip",
+            "value": "geoip",
+            "selected": false
+          },
+          {
+            "text": "cdn",
+            "value": "cdn",
+            "selected": false
+          }
+        ],
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Detected region by service and server",
+      "description": "Country codes come from the latest IPv4 check. Sample status includes every configured scrape target. Samples older than one hour are hidden.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$datasource"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 20
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$datasource"
+          },
+          "expr": "max by (instance, service, country) (\n  ((ipregion_country_match{job=\"external-nodes\",group=\"$group\"}\n    or on(instance, service) label_replace(ipregion_probe_success{job=\"external-nodes\",group=\"$group\"} == 0, \"country\", \"Probe failed\", \"instance\", \".+\")\n    or on(instance, service) label_replace(ipregion_probe_success{job=\"external-nodes\",group=\"$group\"}, \"country\", \"No country\", \"instance\", \".+\"))\n    and on(instance) ((time() - node_textfile_mtime_seconds{job=\"external-nodes\",file=~\".*/ipregion[.]prom\"} <= 3600) and on(instance) (up{job=\"external-nodes\"} == 1)))\n  or label_replace((label_replace(((time() - node_textfile_mtime_seconds{job=\"external-nodes\",file=~\".*/ipregion[.]prom\"} <= 3600) and on(instance) (up{job=\"external-nodes\"} == 1)), \"country\", \"Current\", \"instance\", \".+\")\nor on(instance) label_replace(up{job=\"external-nodes\"} == 0, \"country\", \"Scrape down\", \"instance\", \".+\")\nor on(instance) label_replace(up{job=\"external-nodes\"}, \"country\", \"Stale or missing\", \"instance\", \".+\")), \"service\", \"Sample status\", \"instance\", \".+\")\n)",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "instance",
+            "rowField": "service",
+            "valueField": "country"
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "minWidth": 150
+          },
+          "noValue": "\u2014"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}
