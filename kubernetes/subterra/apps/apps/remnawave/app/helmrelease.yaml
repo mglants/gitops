@@ -225,7 +225,7 @@ spec:
             &bot
             image:
               repository: ghcr.io/remnashop/remnashop
-              tag: dev@sha256:0f6ff42f3ba1e7af917c60966d58e9fca8c749366da8aec8259e824432cf6718
+              tag: dev@sha256:d4733be6068a6cd4f590b26e1785600884798b2e5fe5d8ac29d5b49995a56338
               pullPolicy: Always
             args: ["api"]
             env:
