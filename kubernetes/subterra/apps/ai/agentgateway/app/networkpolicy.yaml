@@ -79,6 +79,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
             app.kubernetes.io/name: kubesearch-mcp
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: opendota-mcp
       toPorts:
         - ports:
             - port: "3000"
