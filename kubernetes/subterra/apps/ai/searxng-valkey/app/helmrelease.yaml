@@ -27,7 +27,7 @@ spec:
           server:
             image:
               repository: docker.io/valkey/valkey
-              tag: 9.2.0-alpine@sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+              tag: 9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
             args:
               - --bind
               - 0.0.0.0
