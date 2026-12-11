@@ -578,7 +578,7 @@ spec:
           livekit:
             image:
               repository: livekit/livekit-server
-              tag: v1.13.10@sha256:89ca9ce0791e18d6e03bf6e2c49ceb27e1c754eae8bd50c989386c1a5963791a
+              tag: v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2
             env:
               # LiveKit reads REDIS_HOST ahead of the YAML address and needs host:port.
               REDIS_HOST: bigbluebutton-dragonfly:6379
