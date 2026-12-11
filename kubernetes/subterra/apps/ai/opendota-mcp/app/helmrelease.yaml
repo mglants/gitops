@@ -32,7 +32,7 @@ spec:
           build:
             image:
               repository: docker.io/library/node
-              tag: 22-bookworm
+              tag: 26-bookworm
             command: ["/bin/sh", "-ec"]
             args:
               - |
@@ -62,7 +62,7 @@ spec:
           mcp:
             image:
               repository: docker.io/library/node
-              tag: 22-bookworm-slim
+              tag: 26-bookworm-slim
             workingDir: /work/app
             command: ["node", "/work/app/dist/index.js"]
             env:
