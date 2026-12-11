@@ -32,7 +32,7 @@ spec:
           mcp:
             image:
               repository: ghcr.io/homeassistant-ai/ha-mcp
-              tag: 9.2.0@sha256:9de5bf6c4216142fdffe862900abe72dac8dfe9621dd0b2b050d132372b676ba
+              tag: 9.5.0@sha256:ac52bdc92f4b4c88f5aff85f5e1660860823d3486147f82b6726ea9b9d06cbe6
             args:
             - ha-mcp-web
             env:
