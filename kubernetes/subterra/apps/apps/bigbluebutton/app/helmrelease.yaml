@@ -808,7 +808,7 @@ spec:
           app:
             image:
               repository: busybox
-              tag: 1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+              tag: 1.37.0@sha256:adfef5f4800c15bc6e1abf1ea2c6545cf9b4584b28d35014f5b9cd9569b17cdb
             command: [sh, -ec]
             args:
               - >-
