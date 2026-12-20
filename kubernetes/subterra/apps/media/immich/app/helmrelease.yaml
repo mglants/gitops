@@ -40,10 +40,19 @@ spec:
       route:
         main:
           annotations:
-            external-dns.alpha.kubernetes.io/type: internal
+            external-dns.alpha.kubernetes.io/target: ingress-ext.ur30.dev
           hostnames:
             - immich.ur30.dev
           parentRefs:
-            - name: envoy-internal
+            - name: envoy-external
               namespace: networking
               sectionName: https
+          rules:
+            - backendRefs:
+                - identifier: main
+                  port: 2283
+              timeouts:
+                request: 0s
+              # Limit public access until the first administrator has registered locally.
+              matches:
+                - method: GET
