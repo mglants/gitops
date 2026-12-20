@@ -22,9 +22,23 @@ spec:
     server:
       controllers:
         main:
+          annotations:
+            secret.reloader.stakater.com/reload: immich-oidc
           containers:
             main:
               env:
+                IMMICH_CONFIG_OAUTH_ENABLED: "true"
+                IMMICH_CONFIG_OAUTH_BUTTON_TEXT: Login with Authentik
+                IMMICH_CONFIG_OAUTH_ISSUER_URL: https://authentik.glants.xyz/application/o/immich/
+                IMMICH_CONFIG_OAUTH_CLIENT_ID: immich
+                IMMICH_CONFIG_OAUTH_CLIENT_SECRET:
+                  valueFrom:
+                    secretKeyRef:
+                      name: immich-oidc
+                      key: client-secret
+                IMMICH_CONFIG_OAUTH_SIGNING_ALGORITHM: HS256
+                IMMICH_CONFIG_OAUTH_AUTO_REGISTER: "true"
+                IMMICH_CONFIG_OAUTH_AUTO_LAUNCH: "false"
                 DB_VECTOR_EXTENSION: pgvector
                 DB_URL:
                   valueFrom:
