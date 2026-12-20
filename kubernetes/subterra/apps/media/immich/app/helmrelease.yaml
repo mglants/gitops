@@ -1,0 +1,49 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: immich
+spec:
+  interval: 30m
+  timeout: 15m
+  chartRef:
+    kind: OCIRepository
+    name: immich
+  install:
+    remediation:
+      retries: 3
+  values:
+    immich:
+      persistence:
+        library:
+          existingClaim: immich-library
+    valkey:
+      enabled: true
+    server:
+      controllers:
+        main:
+          containers:
+            main:
+              env:
+                DB_VECTOR_EXTENSION: pgvector
+                DB_URL:
+                  valueFrom:
+                    secretKeyRef:
+                      name: immich-pgsql-pguser-immich
+                      key: uri
+      persistence:
+        data:
+          existingClaim: immich-library
+          globalMounts:
+            - path: /data
+              subPath: immich
+      route:
+        main:
+          annotations:
+            external-dns.alpha.kubernetes.io/type: internal
+          hostnames:
+            - immich.ur30.dev
+          parentRefs:
+            - name: envoy-internal
+              namespace: networking
+              sectionName: https
