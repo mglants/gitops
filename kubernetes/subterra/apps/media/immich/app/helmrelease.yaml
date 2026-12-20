@@ -53,6 +53,3 @@ spec:
                   port: 2283
               timeouts:
                 request: 0s
-              # Limit public access until the first administrator has registered locally.
-              matches:
-                - method: GET
