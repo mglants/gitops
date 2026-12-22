@@ -14,8 +14,8 @@ spec:
       url: http://forgejo-http.dev.svc.cluster.local:3000
       existingSecret: forgejo-runner-secret
     image:
-      repository: registry.erwanleboucher.dev/eleboucher/runner
-      tag: 12.13.0
+      repository: data.forgejo.org/forgejo/runner
+      tag: 13.2.2
     plugin:
       image:
         repository: registry.erwanleboucher.dev/eleboucher/runner-k8s-plugin
@@ -32,9 +32,6 @@ spec:
         workdir_parent: shared/workdir
       host:
         workdir_parent: /data/act
-      kubernetes:
-        namespace: forgejo
-        poll_timeout: 10m
       log:
         level: info
       plugins:
@@ -53,10 +50,10 @@ spec:
       runner:
         capacity: 4
         labels:
-          - ubuntu-latest:k8s:/config/podspec-default.yaml
-          - ubuntu-24.04:k8spod:/config/podspec-default.yaml
-          - default:k8s:/config/podspec-default.yaml
-          - docker:k8s:/config/podspec-dind.yaml
+          - ubuntu-latest:k8s:///config/podspec-default.yaml
+          - ubuntu-24.04:k8s:///config/podspec-default.yaml
+          - default:k8s:///config/podspec-default.yaml
+          - docker:k8s:///config/podspec-dind.yaml
         timeout: 3h
         shutdown_timeout: 3m
     podSpecs:
