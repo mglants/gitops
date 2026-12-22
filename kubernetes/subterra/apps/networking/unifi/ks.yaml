@@ -20,7 +20,7 @@ spec:
     substitute:
       APP: unifi
       KOPIUR_CLAIM: unifi-config-v2
-      KOPIUR_MOVER_UID: "999"
+      KOPIUR_MOVER_UID: "0"
       KOPIUR_MOVER_GID: "999"
       KOPIUR_MOVER_FSGID: "1000"
-      KOPIUR_MOVER_RUN_AS_NON_ROOT: "true"
+      KOPIUR_MOVER_RUN_AS_NON_ROOT: "false"

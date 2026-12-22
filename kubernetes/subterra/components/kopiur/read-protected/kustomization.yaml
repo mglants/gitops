@@ -1,0 +1,15 @@
+---
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Only for read-only staged volumes containing owner-only files.
+# The mover invokes Kopia as a subprocess, so it needs UID 0 to retain this capability.
+patches:
+  - target:
+      group: kopiur.home-operations.com
+      kind: SnapshotPolicy
+    patch: |-
+      - op: add
+        path: /spec/mover/securityContext/capabilities
+        value:
+          drop: ["ALL"]
+          add: ["DAC_READ_SEARCH"]

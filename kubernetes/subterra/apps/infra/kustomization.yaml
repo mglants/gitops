@@ -4,5 +4,6 @@ kind: Kustomization
 resources:
   # Pre Flux-Kustomizations
   - ./namespace.yaml
+  - ./authentik/mailu-referencegrant.yaml
   # Flux-Kustomizations
   - ./authentik/ks.yaml

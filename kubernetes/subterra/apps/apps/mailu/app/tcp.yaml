@@ -1,0 +1,94 @@
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: mailu-smtp
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: smtp
+  rules:
+    - backendRefs:
+        - name: mailu-front-ext
+          port: 25
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: mailu-smtps
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: smtps
+  rules:
+    - backendRefs:
+        - name: mailu-front-ext
+          port: 465
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: mailu-imaps
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: imaps
+  rules:
+    - backendRefs:
+        - name: mailu-front-ext
+          port: 993
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: mailu-pop3s
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: pop3s
+  rules:
+    - backendRefs:
+        - name: mailu-front-ext
+          port: 995
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: mailu-sieve
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: sieve
+  rules:
+    - backendRefs:
+        - name: mailu-front-ext
+          port: 4190
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: mailu
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: TCPRoute
+      name: mailu-smtp
+    - group: gateway.networking.k8s.io
+      kind: TCPRoute
+      name: mailu-smtps
+    - group: gateway.networking.k8s.io
+      kind: TCPRoute
+      name: mailu-imaps
+    - group: gateway.networking.k8s.io
+      kind: TCPRoute
+      name: mailu-pop3s
+    - group: gateway.networking.k8s.io
+      kind: TCPRoute
+      name: mailu-sieve
+  proxyProtocol:
+    version: V2

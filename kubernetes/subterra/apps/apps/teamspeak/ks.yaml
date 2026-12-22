@@ -18,6 +18,7 @@ spec:
     - name: cluster-apps-crunchy-postgres-operator
   components:
     - ../../../../components/kopiur/backup
+    - ../../../../components/kopiur/read-protected
   targetNamespace: apps
   postBuild:
     substitute:

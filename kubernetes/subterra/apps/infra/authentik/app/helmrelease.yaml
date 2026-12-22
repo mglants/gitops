@@ -66,6 +66,10 @@ spec:
               key: password
     server:
       replicas: 1
+      # Per-process metrics can exhaust the container's 64 MiB /dev/shm.
+      env:
+        - name: PROMETHEUS_MULTIPROC_DIR
+          value: /tmp/authentik_prometheus_tmp
       ingress:
         enabled: true
         ingressClassName: external-nginx

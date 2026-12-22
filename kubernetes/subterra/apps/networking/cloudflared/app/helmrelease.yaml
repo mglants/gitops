@@ -6,6 +6,7 @@ metadata:
   name: cloudflared
 spec:
   interval: 30m
+  timeout: 15m
   chart:
     spec:
       chart: app-template
@@ -61,11 +62,11 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /ready
+                    path: /metrics
                     port: 8080
                   initialDelaySeconds: 0
                   periodSeconds: 10
-                  timeoutSeconds: 1
+                  timeoutSeconds: 3
                   failureThreshold: 3
               readiness:
                 enabled: true
@@ -76,15 +77,16 @@ spec:
                     port: 8080
                   initialDelaySeconds: 0
                   periodSeconds: 10
-                  timeoutSeconds: 1
+                  timeoutSeconds: 3
                   failureThreshold: 3
               startup:
                 enabled: true
                 custom: true
                 spec:
                   httpGet:
-                    path: /ready
+                    path: /metrics
                     port: 8080
+                  timeoutSeconds: 3
                   failureThreshold: 30
                   periodSeconds: 10
             resources:

@@ -6,3 +6,5 @@ resources:
   - externalsecret.yaml
   - pvc.yaml
   - dnsEndpoint.yaml
+  - transport.yaml
+  - web.yaml

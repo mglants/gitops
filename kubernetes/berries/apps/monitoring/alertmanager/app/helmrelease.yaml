@@ -23,7 +23,7 @@ spec:
 
     image:
       repository: quay.io/prometheus/alertmanager
-      tag: main@sha256:d51a8b2433204d3b653c959cb30aa693b14a96dc533a6e92097c2ec4023ce764
+      tag: main@sha256:84bc0f2ad0b263e6fb966be4843e73b102902c7f0aa615fe9ed9f8ee1effc1fd
 
     podAnnotations:
       reloader.stakater.com/auto: 'true'

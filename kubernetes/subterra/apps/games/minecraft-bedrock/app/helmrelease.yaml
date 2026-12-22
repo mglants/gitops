@@ -21,12 +21,72 @@ spec:
   test:
     # Fix problem where helm fails to uninstall
     enable: false
+  # Chart 2.9.0 hardcodes RakNet UDP ports. NetherNet uses TCP signaling
+  # plus one UDP port per player from the range advertised below.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: minecraft-bedrock-survival-minecraft-bedrock
+            patch: |-
+              - op: replace
+                path: /spec/template/spec/containers/0/ports/0/protocol
+                value: TCP
+              - op: add
+                path: /spec/template/spec/containers/0/startupProbe/timeoutSeconds
+                value: 5
+              - op: add
+                path: /spec/template/spec/containers/0/startupProbe/exec/command/-
+                value: --protocol=nethernet
+              - op: add
+                path: /spec/template/spec/containers/0/readinessProbe/timeoutSeconds
+                value: 5
+              - op: add
+                path: /spec/template/spec/containers/0/readinessProbe/exec/command/-
+                value: --protocol=nethernet
+              - op: add
+                path: /spec/template/spec/containers/0/livenessProbe/timeoutSeconds
+                value: 5
+              - op: add
+                path: /spec/template/spec/containers/0/livenessProbe/exec/command/-
+                value: --protocol=nethernet
+          - target:
+              kind: Service
+              name: minecraft-bedrock-survival-minecraft-bedrock
+            patch: |-
+              - op: replace
+                path: /spec/ports
+                value:
+                  - {name: minecraft, port: 19132, targetPort: minecraft, protocol: TCP}
+                  - {name: game-19140, port: 19140, targetPort: 19140, protocol: UDP}
+                  - {name: game-19141, port: 19141, targetPort: 19141, protocol: UDP}
+                  - {name: game-19142, port: 19142, targetPort: 19142, protocol: UDP}
+                  - {name: game-19143, port: 19143, targetPort: 19143, protocol: UDP}
+                  - {name: game-19144, port: 19144, targetPort: 19144, protocol: UDP}
+                  - {name: game-19145, port: 19145, targetPort: 19145, protocol: UDP}
+                  - {name: game-19146, port: 19146, targetPort: 19146, protocol: UDP}
+                  - {name: game-19147, port: 19147, targetPort: 19147, protocol: UDP}
+                  - {name: game-19148, port: 19148, targetPort: 19148, protocol: UDP}
+                  - {name: game-19149, port: 19149, targetPort: 19149, protocol: UDP}
+                  - {name: game-19150, port: 19150, targetPort: 19150, protocol: UDP}
+                  - {name: game-19151, port: 19151, targetPort: 19151, protocol: UDP}
+                  - {name: game-19152, port: 19152, targetPort: 19152, protocol: UDP}
+                  - {name: game-19153, port: 19153, targetPort: 19153, protocol: UDP}
+                  - {name: game-19154, port: 19154, targetPort: 19154, protocol: UDP}
+                  - {name: game-19155, port: 19155, targetPort: 19155, protocol: UDP}
   # Default values
   # https://github.com/itzg/minecraft-server-charts/blob/master/charts/minecraft-bedrock/values.yaml
   values:
     image:
       repository: itzg/minecraft-bedrock-server
-      tag: 2026.8.1
+      tag: 2026.12.2
+    startupProbe:
+      enabled: true
+    extraEnv:
+      TRANSPORT: nethernet
+      SERVER_PUBLIC_IP: "192.168.40.12"
+      SERVER_UDP_PORTS: "19140-19155"
     minecraftServer:
       serverName: Bedrock Server
       eula: 'TRUE'

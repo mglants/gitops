@@ -503,7 +503,7 @@ spec:
           app:
             image:
               repository: hasura/graphql-engine
-              tag: v2.50.3@sha256:521ace33b50ce9e65e7dc28e2c3311ae75ab8889c514510c647d486243ee0168
+              tag: v2.51.10@sha256:49a553e18f2d16403ba80df38ecef74cd3b4ac5a9e7d6f6c167dc854eae102ca
             env:
               POSTGRES_PASSWORD:
                 valueFrom:
@@ -578,7 +578,7 @@ spec:
           livekit:
             image:
               repository: livekit/livekit-server
-              tag: v1.13.10@sha256:89ca9ce0791e18d6e03bf6e2c49ceb27e1c754eae8bd50c989386c1a5963791a
+              tag: v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c
             env:
               # LiveKit reads REDIS_HOST ahead of the YAML address and needs host:port.
               REDIS_HOST: bigbluebutton-dragonfly:6379
@@ -832,7 +832,7 @@ spec:
           app:
             image: &greenlight_image
               repository: bigbluebutton/greenlight
-              tag: v3.9.0.1@sha256:282713bb8afc14634f23c305fee85826e1be2b3a54ea83f855dd5646c044be07
+              tag: v3.9.2.1@sha256:12dff3b7437d8ec9a05ff6c3b8a1c7a05cacdae06f56da1c3a33d6855da19f4a
             env: &greenlight_environment
               RAILS_ENV: production
               TMPDIR: /usr/src/app/tmp/private

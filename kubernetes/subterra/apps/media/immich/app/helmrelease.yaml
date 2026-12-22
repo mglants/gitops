@@ -1,0 +1,69 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: immich
+spec:
+  interval: 30m
+  timeout: 15m
+  chartRef:
+    kind: OCIRepository
+    name: immich
+  install:
+    remediation:
+      retries: 3
+  values:
+    immich:
+      persistence:
+        library:
+          existingClaim: immich-library
+    valkey:
+      enabled: true
+    server:
+      controllers:
+        main:
+          annotations:
+            secret.reloader.stakater.com/reload: immich-oidc
+          containers:
+            main:
+              env:
+                IMMICH_CONFIG_OAUTH_ENABLED: "true"
+                IMMICH_CONFIG_OAUTH_BUTTON_TEXT: Login with Authentik
+                IMMICH_CONFIG_OAUTH_ISSUER_URL: https://authentik.glants.xyz/application/o/immich/
+                IMMICH_CONFIG_OAUTH_CLIENT_ID: immich
+                IMMICH_CONFIG_OAUTH_CLIENT_SECRET:
+                  valueFrom:
+                    secretKeyRef:
+                      name: immich-oidc
+                      key: client-secret
+                IMMICH_CONFIG_OAUTH_SIGNING_ALGORITHM: HS256
+                IMMICH_CONFIG_OAUTH_AUTO_REGISTER: "true"
+                IMMICH_CONFIG_OAUTH_AUTO_LAUNCH: "false"
+                DB_VECTOR_EXTENSION: pgvector
+                DB_URL:
+                  valueFrom:
+                    secretKeyRef:
+                      name: immich-pgsql-pguser-immich
+                      key: uri
+      persistence:
+        data:
+          existingClaim: immich-library
+          globalMounts:
+            - path: /data
+              subPath: immich
+      route:
+        main:
+          annotations:
+            external-dns.alpha.kubernetes.io/target: ingress-ext.ur30.dev
+          hostnames:
+            - immich.ur30.dev
+          parentRefs:
+            - name: envoy-external
+              namespace: networking
+              sectionName: https
+          rules:
+            - backendRefs:
+                - identifier: main
+                  port: 2283
+              timeouts:
+                request: 0s

@@ -20,7 +20,7 @@ spec:
     fullnameOverride: *name
     podAnnotations:
       secret.reloader.stakater.com/reload: externaldns-internal-secrets
-    annotationFilter: external-dns.alpha.kubernetes.io/type notin (external)
+    annotationFilter: external-dns.alpha.kubernetes.io/type notin (external,authentik)
     extraArgs:
       - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
       - --crd-source-kind=DNSEndpoint
@@ -33,7 +33,7 @@ spec:
       webhook:
         image:
           repository: ghcr.io/muhlba91/external-dns-provider-adguard
-          tag: v11.1.1
+          tag: v11.2.2
         env:
           - name: LOG_LEVEL
             value: debug

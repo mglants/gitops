@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: remnawave/backend
-              tag: 3.4.10
+              tag: 3.4.11
             env:
               DATABASE_URL:
                 valueFrom:
@@ -225,7 +225,7 @@ spec:
             &bot
             image:
               repository: ghcr.io/remnashop/remnashop
-              tag: dev@sha256:b9233ed9664d0862d557c857fc3efb76be9c5678c3f7ad2e0ebfb62ede8a0c39
+              tag: dev@sha256:c650c8c514f72fafe0b10e2397f593674853557fd62886c22bdf8af6a1c3908d
               pullPolicy: Always
             args: ["api"]
             env:
@@ -324,7 +324,7 @@ spec:
               startup: {enabled: false}
             image:
               repository: ghcr.io/remnashop/remnashop
-              tag: dev-telegram@sha256:6d64b1010d263c01db0f3586b9936a9461bc73d9027a7a39dd3bfea0924074e4
+              tag: dev-telegram@sha256:002c00a8a314bf0f853d1493969af027978e72f7c86edd20e4356d808e6008f2
               pullPolicy: Always
             command: ["/bin/sh", "-c"]
             args: ['until wget -qO- http://127.0.0.1:5000/readyz >/dev/null; do sleep 5; done; exec /opt/remnashop/docker-entrypoint.sh telegram']

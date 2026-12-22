@@ -96,6 +96,7 @@ spec:
             'trusted_domains' =>
             array (
                 0 => 'cloud.glants.xyz',
+                1 => 'nextcloud.apps.svc.cluster.local',
             ),
             'encryption.legacy_format_support' => true,
             'encryption.key_storage_migrated' => false,
@@ -189,7 +190,7 @@ spec:
       timeout: 5s
       image:
         repository: xperimental/nextcloud-exporter
-        tag: 0.9.1
+        tag: 0.9.2
         pullPolicy: IfNotPresent
       service:
         type: ClusterIP

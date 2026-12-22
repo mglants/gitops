@@ -18,6 +18,16 @@ spec:
         namespace: flux-system
       interval: 5m
   values:
+    # The worker and web pod share the same ReadWriteOnce media volume.
+    worker:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/instance: netbox
+                  app.kubernetes.io/component: netbox
+              topologyKey: kubernetes.io/hostname
     image:
       repository: netboxcommunity/netbox
       pullPolicy: IfNotPresent
@@ -57,7 +67,7 @@ spec:
       architecture: standalone
       image:
         repository: bitnamilegacy/redis
-        tag: 6.2.6
+        tag: 6.2.16
       auth:
         existingSecret: *secret
         existingSecretPasswordKey: REDIS_PASSWORD
