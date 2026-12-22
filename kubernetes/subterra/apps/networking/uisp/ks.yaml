@@ -20,7 +20,8 @@ spec:
     substitute:
       APP: uisp
       KOPIUR_CLAIM: uisp-config-v2
-      KOPIUR_MOVER_UID: "1000"
+      # Read owner-only database files on the backup clone without root.
+      KOPIUR_MOVER_UID: "911"
       KOPIUR_MOVER_GID: "911"
       KOPIUR_MOVER_FSGID: "1000"
       KOPIUR_MOVER_RUN_AS_NON_ROOT: "true"

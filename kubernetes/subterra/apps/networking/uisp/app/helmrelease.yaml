@@ -25,10 +25,8 @@ spec:
         annotations:
           reloader.stakater.com/auto: 'true'
 
-        pod:
-          securityContext:
-            fsGroup: 911
-
+        # fsGroup widens PostgreSQL and RabbitMQ permissions on every mount.
+        # The image manages /config as its own UID 911.
         containers:
           main:
             image:
