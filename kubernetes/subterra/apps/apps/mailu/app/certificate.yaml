@@ -7,7 +7,6 @@ spec:
   secretName: mailu-front-tls
   dnsNames:
     - mail.ur30.ru
-    - webmail.ur30.ru
   issuerRef:
     name: letsencrypt-prod
     kind: ClusterIssuer

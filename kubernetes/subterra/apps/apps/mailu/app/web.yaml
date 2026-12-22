@@ -3,13 +3,15 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: mailu-webmail
+  annotations:
+    external-dns.alpha.kubernetes.io/type: external
 spec:
   parentRefs:
     - name: envoy-external
       namespace: networking
       sectionName: https
   hostnames:
-    - webmail.ur30.ru
+    - mail.ur30.ru
   rules:
     # Only the Authentik authorization response may assert an email identity.
     - matches:
@@ -78,7 +80,7 @@ spec:
       namespace: networking
       sectionName: https
   hostnames:
-    - webmail.ur30.ru
+    - mail.ur30.ru
   rules:
     - matches:
         - path:
@@ -88,28 +90,6 @@ spec:
         - name: ak-outpost-authentik-embedded-outpost
           namespace: infra
           port: 9000
----
-# Authentik has a provider for webmail.ur30.ru only.
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: mailu-redirect
-  annotations:
-    external-dns.alpha.kubernetes.io/type: external
-spec:
-  parentRefs:
-    - name: envoy-external
-      namespace: networking
-      sectionName: https
-  hostnames:
-    - mail.ur30.ru
-  rules:
-    - filters:
-        - type: RequestRedirect
-          requestRedirect:
-            hostname: webmail.ur30.ru
-            scheme: https
-            statusCode: 302
 ---
 apiVersion: externaldns.k8s.io/v1alpha1
 kind: DNSEndpoint

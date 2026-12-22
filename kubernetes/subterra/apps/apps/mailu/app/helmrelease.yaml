@@ -51,7 +51,6 @@ spec:
           existingSecretPasswordKey: password
     hostnames:
       - mail.ur30.ru
-      - webmail.ur30.ru
     domain: mail.ur30.ru
     timezone: Europe/Moscow
     existingSecret: &mailu-secret mailu-secret
@@ -100,7 +99,7 @@ spec:
 
     customization:
       siteName: Mailu
-      website: https://webmail.ur30.ru
+      website: https://mail.ur30.ru
       logoUrl: ''
       logoBackground: ''
 
