@@ -127,7 +127,7 @@ spec:
             type: PathPrefix
             value: /delegate_delayed_leave
       backendRefs:
-        - name: ess-matrix-rtc-authorisation-service
+        - name: ess-matrix-rtc-authorisation
           port: 8080
     - backendRefs:
         - name: ess-matrix-rtc-sfu
