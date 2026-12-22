@@ -9,7 +9,7 @@ spec:
     spec:
       # renovate: registryUrl=https://itzg.github.io/minecraft-server-charts/
       chart: minecraft
-      version: 5.1.3
+      version: 5.4.1
       sourceRef:
         kind: HelmRepository
         name: itzg-charts
@@ -25,7 +25,7 @@ spec:
   # https://github.com/itzg/minecraft-server-charts/blob/master/charts/minecraft-bedrock/values.yaml
   values:
     image:
-      tag: java17
+      tag: java17@sha256:ec5b508f9017a44352ac237fd5ceefcbff52a55d235ed9d67feab250b4b37e7b
     livenessProbe:
       initialDelaySeconds: 300
     minecraftServer:
