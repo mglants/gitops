@@ -59,5 +59,6 @@ spec:
       KOPIUR_CLAIM: datadir-any-sync-mongodb-0
       KOPIUR_MOVER_UID: "1001"
       KOPIUR_MOVER_GID: "1001"
+      KOPIUR_MOVER_FSGID: "1000"
   components:
     - ../../../../components/kopiur/backup
