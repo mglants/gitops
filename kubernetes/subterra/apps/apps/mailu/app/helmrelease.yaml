@@ -166,6 +166,18 @@ spec:
 
     ## @section Frontend load balancer for non-HTTP(s) services
     front:
+      # Finish the Authentik navigation before starting Mailu's Strict-cookie session.
+      overrides:
+        homepage.conf: |
+          # Browsers may have cached Mailu's permanent homepage redirect.
+          if ($request_uri = "/webmail/?homepage") {
+            rewrite ^ /? last;
+          }
+          location = / {
+            default_type text/html;
+            expires -1;
+            return 200 '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/webmail/"><title>Mailu</title><a href="/webmail/">Open inbox</a>';
+          }
       ## @param front.logLevel Override default log level
       logLevel: ''
 
