@@ -120,10 +120,10 @@ spec:
           app:
             image:
               repository: docker.io/getmeili/meilisearch
-              tag: v1.46.1
+              tag: v1.60.2
             args:
               - /bin/meilisearch
-              - --experimental-dumpless-upgrade
+              - --upgrade-db
             env:
               MEILI_NO_ANALYTICS: true
               MEILI_MASTER_KEY:
