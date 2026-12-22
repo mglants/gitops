@@ -34,6 +34,7 @@ spec:
     - name: cluster-apps-truenas-csi
   components:
     - ../../../../components/kopiur/backup
+    - ../../../../components/kopiur/read-protected
   targetNamespace: apps
   postBuild:
     substitute:
