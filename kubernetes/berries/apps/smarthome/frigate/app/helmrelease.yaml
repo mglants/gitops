@@ -54,6 +54,12 @@ spec:
         enabled: true
         existingClaim: nfs-frigate-pvc
         mountPath: /media
+      shm:
+        enabled: true
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 256Mi
+        mountPath: /dev/shm
       cache:
         enabled: true
         type: emptyDir
