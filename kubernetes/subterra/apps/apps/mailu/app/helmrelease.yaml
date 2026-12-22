@@ -11,14 +11,37 @@ spec:
     spec:
       # renovate: registryUrl=https://mailu.github.io/helm-charts/
       chart: mailu
-      version: 2.7.3
+      version: 2.8.0
       sourceRef:
         kind: HelmRepository
         name: mailu-charts
         namespace: flux-system
       interval: 5m
+  postRenderers:
+    - kustomize:
+        patches:
+          # Mailu 2.8.0 hardcodes this mount. extraVolumeMounts only appends.
+          - target:
+              kind: Deployment
+              name: mailu-rspamd
+            patch: |-
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: mailu-rspamd
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: rspamd
+                        volumeMounts:
+                          - name: rspamd-local
+                            mountPath: /var/lib/rspamd
+                            subPath: null
   values:
     imageRegistry: ghcr.io
+    # renovate: datasource=github-releases depName=Mailu/Mailu
+    mailuVersion: "2024.06.82"
     global:
       database:
         roundcube:
@@ -115,34 +138,26 @@ spec:
       single_pvc: true
       existingClaim: mailu-data-v4
 
-    ## @section Ingress settings
-
-    ## Set external ingress config
+    # Envoy terminates HTTPS. Mailu still terminates TLS for mail protocols.
     ingress:
-      ## @param ingress.enabled Enable external ingress
-      enabled: true
-      ingressClassName: external-nginx
-
-      annotations:
-        external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-        cert-manager.io/cluster-issuer: letsencrypt-prod
-        nginx.ingress.kubernetes.io/auth-response-headers: Set-Cookie,X-mailu-email
-        nginx.ingress.kubernetes.io/auth-signin: /outpost.goauthentik.io/start?rd=$escaped_request_uri
-        nginx.ingress.kubernetes.io/auth-snippet: proxy_set_header X-Forwarded-Host $http_host;
-        nginx.ingress.kubernetes.io/auth-url: http://ak-outpost-authentik-embedded-outpost.infra.svc.cluster.local:9000/outpost.goauthentik.io/auth/nginx
+      enabled: false
       tls: true
-
-      ## @param ingress.realIpHeader SrealIpFromets the value of `REAL_IP_HEADER` environment variable in the `front` pod
-      realIpHeader: X-Forwarded-For
-
-      ## @param ingress.realIpFrom Sets the value of `REAL_IP_FROM` environment variable in the `front` pod
-      realIpFrom: 10.244.0.0/16,10.96.0.0/12
+      tlsFlavorOverride: mail
+      existingSecret: mailu-front-tls
+      realIpHeader: ""
+      realIpFrom: 10.244.0.0/16
+      proxyProtocol:
+        smtp: true
+        smtps: true
+        imaps: true
+        pop3s: true
+        manageSieve: true
 
     ## @section Proxy auth configuration
     ## ref: https://mailu.io/master/configuration.html#header-authentication-using-an-external-proxy
     proxyAuth:
       ## @param proxyAuth.whitelist Comma separated list of CIDRs of proxies to trust for authentication
-      whitelist: 10.244.0.0/16,10.96.0.0/12
+      whitelist: 10.244.0.0/16
 
       ## @param proxyAuth.header HTTP header containing the email address of the user to authenticate
       header: X-mailu-email
@@ -161,7 +176,6 @@ spec:
       ## @param front.image.pullPolicy Pod image pull policy
       image:
         repository: mailu/nginx
-        tag: 2024.06.58
         pullPolicy: IfNotPresent
 
       ## front.controller.kind Deployment only supported for now
@@ -172,16 +186,14 @@ spec:
       hostPort:
         enabled: false
 
+      # The chart omits port 80 from PORTS when its Ingress is disabled.
+      extraEnvVars:
+        - name: PORTS
+          value: "80,25,465,993,995,4190"
+      # This service supplies the five TCPRoute backends, including Sieve on 4190.
       externalService:
         enabled: true
-        type: LoadBalancer
-        ## Example for LoadBalancer:
-        ## type: LoadBalancer
-        loadBalancerIP: 192.168.40.9
-        externalTrafficPolicy: Local
-        annotations:
-          external-dns.alpha.kubernetes.io/hostname: mail.ur30.ru
-          external-dns.alpha.kubernetes.io/type: internal
+        type: ClusterIP
         ports:
           pop3: false
           pop3s: true
@@ -222,7 +234,6 @@ spec:
       ## @param admin.image.pullPolicy Pod image pull policy
       image:
         repository: mailu/admin
-        tag: 2024.06.58
         pullPolicy: IfNotPresent
       resources:
         requests:
@@ -245,7 +256,6 @@ spec:
       ## @param postfix.image.pullPolicy Pod image pull policy
       image:
         repository: mailu/postfix
-        tag: 2024.06.58
         pullPolicy: IfNotPresent
       updateStrategy:
         type: Recreate
@@ -269,7 +279,6 @@ spec:
       ## @param dovecot.image.pullPolicy Pod image pull policy
       image:
         repository: mailu/dovecot
-        tag: 2024.06.58
         pullPolicy: IfNotPresent
 
       resources:
@@ -293,8 +302,26 @@ spec:
       ## @param rspamd.image.pullPolicy Pod image pull policy
       image:
         repository: mailu/rspamd
-        tag: 2024.06.58
         pullPolicy: IfNotPresent
+
+      # Keep caches and statistics local. Seed action thresholds from the shared PVC.
+      extraVolumes:
+        - name: rspamd-local
+          emptyDir: {}
+      initContainers:
+        - name: seed-rspamd
+          image: '{{ .Values.imageRegistry }}/{{ .Values.rspamd.image.repository }}:{{ .Values.mailuVersion }}'
+          command:
+            - sh
+            - -ec
+            - if [ -f /source/rspamd_dynamic ]; then cp /source/rspamd_dynamic /local/; fi
+          volumeMounts:
+            - name: data
+              subPath: rspamd
+              mountPath: /source
+              readOnly: true
+            - name: rspamd-local
+              mountPath: /local
 
       resources:
         requests:
@@ -372,7 +399,6 @@ spec:
       ## @param webmail.image.pullPolicy Pod image pull policy
       image:
         repository: mailu/webmail
-        tag: 2024.06.58
         pullPolicy: IfNotPresent
 
       resources:
@@ -396,7 +422,6 @@ spec:
       ## @param oletools.image.pullPolicy Pod image pull policy
       image:
         repository: mailu/oletools
-        tag: 2024.06.58
         pullPolicy: IfNotPresent
 
       resources:
@@ -410,7 +435,6 @@ spec:
       logLevel: ''
       image:
         repository: mailu/radicale
-        tag: 2024.06.58
         pullPolicy: IfNotPresent
 
       resources:
@@ -425,7 +449,6 @@ spec:
 
       image:
         repository: mailu/fetchmail
-        tag: 2024.06.58
         pullPolicy: IfNotPresent
 
       resources:

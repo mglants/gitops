@@ -66,6 +66,33 @@ spec:
               kubernetes.io/metadata.name: dev
         kinds:
           - kind: TCPRoute
+    - name: smtp
+      protocol: TCP
+      port: 25
+      allowedRoutes: &mailRoutes
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: apps
+        kinds:
+          - kind: TCPRoute
+    - name: smtps
+      protocol: TCP
+      port: 465
+      allowedRoutes: *mailRoutes
+    - name: imaps
+      protocol: TCP
+      port: 993
+      allowedRoutes: *mailRoutes
+    - name: pop3s
+      protocol: TCP
+      port: 995
+      allowedRoutes: *mailRoutes
+    - name: sieve
+      protocol: TCP
+      port: 4190
+      allowedRoutes: *mailRoutes
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/envoyextensionpolicy_v1alpha1.json
 apiVersion: gateway.envoyproxy.io/v1alpha1
@@ -83,6 +110,39 @@ spec:
         name: envoy-external-extensions
         kind: ConfigMap
         group: v1
+---
+# These ports receive ordinary TCP from the router. Do not accept client-supplied
+# PROXY headers or wait for client data before forwarding server greetings.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: mailu
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-external
+      sectionName: smtp
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-external
+      sectionName: smtps
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-external
+      sectionName: imaps
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-external
+      sectionName: pop3s
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-external
+      sectionName: sieve
+  tcpKeepalive: {}
+  timeout:
+    tcp:
+      idleTimeout: 1h
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy

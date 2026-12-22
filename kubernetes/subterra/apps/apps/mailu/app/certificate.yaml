@@ -1,0 +1,17 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mailu-front
+spec:
+  secretName: mailu-front-tls
+  dnsNames:
+    - mail.ur30.ru
+    - webmail.ur30.ru
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: RSA
+    size: 2048
+    rotationPolicy: Always
