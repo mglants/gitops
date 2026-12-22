@@ -18,6 +18,16 @@ spec:
         namespace: flux-system
       interval: 5m
   values:
+    # The worker and web pod share the same ReadWriteOnce media volume.
+    worker:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/instance: netbox
+                  app.kubernetes.io/component: netbox
+              topologyKey: kubernetes.io/hostname
     image:
       repository: netboxcommunity/netbox
       pullPolicy: IfNotPresent
