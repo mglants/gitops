@@ -85,7 +85,8 @@ spec:
       enabled: true
     extraEnv:
       TRANSPORT: nethernet
-      SERVER_UDP_PORTS: "192.168.40.12:19140-19155:19140-19155"
+      SERVER_PUBLIC_IP: "192.168.40.12"
+      SERVER_UDP_PORTS: "19140-19155"
     minecraftServer:
       serverName: Bedrock Server
       eula: 'TRUE'
