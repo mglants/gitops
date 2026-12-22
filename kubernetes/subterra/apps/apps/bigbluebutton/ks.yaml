@@ -29,10 +29,10 @@ spec:
     substitute:
       APP: bigbluebutton
       KOPIUR_CLAIM: bigbluebutton-media
-      KOPIUR_MOVER_UID: "10001"
+      KOPIUR_MOVER_UID: "0"
       KOPIUR_MOVER_GID: "10001"
-      KOPIUR_MOVER_FSGID: "10001"
-      KOPIUR_MOVER_RUN_AS_NON_ROOT: "true"
+      KOPIUR_MOVER_FSGID: "1000"
+      KOPIUR_MOVER_RUN_AS_NON_ROOT: "false"
   patches:
     - target:
         group: kopiur.home-operations.com
