@@ -22,6 +22,17 @@ spec:
     image:
       repository: ghcr.io/blakeblackshear/frigate
       tag: 0.18.4
+    affinity:
+      nodeAffinity:
+        # Prefer the eight-core ROCK 5B+ for CPU detection, with Pi fallback.
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: In
+                  values:
+                    - berries-worker4
     ingress:
       main:
         enabled: true
@@ -75,7 +86,7 @@ spec:
     resources:
       requests:
         memory: 1000Mi
-        cpu: 750m
+        cpu: 1500m
       limits:
         memory: 2000Mi
     env:
