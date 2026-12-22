@@ -21,7 +21,7 @@ sources:
 sinks:
   kubernetes_sink:
     type: vector
-    compression: true
+    compression: gzip
     version: '2'
     address: vector-aggregator.monitoring.svc.cluster.local:6000
     inputs:
