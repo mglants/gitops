@@ -11,3 +11,22 @@ spec:
     - dnsName: rustdesk.ur30.ru
       recordType: CNAME
       targets: [dd.ur30.ru]
+    - dnsName: rustdesk-api.ur30.ru
+      recordType: CNAME
+      targets: [ingress-ext.ur30.dev]
+---
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: rustdesk-internal
+  namespace: apps
+  annotations:
+    external-dns.alpha.kubernetes.io/type: internal
+spec:
+  endpoints:
+    - dnsName: rustdesk.ur30.ru
+      recordType: A
+      targets: [192.168.40.2]
+    - dnsName: rustdesk-api.ur30.ru
+      recordType: CNAME
+      targets: [ingress-ext.ur30.dev]
