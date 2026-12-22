@@ -1,0 +1,39 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: rustdesk
+  annotations:
+    external-dns.alpha.kubernetes.io/controller: none
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: https
+  hostnames:
+    - rustdesk.ur30.ru
+    - rustdesk-api.ur30.ru
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /ws/id
+      backendRefs:
+        - name: rustdesk
+          port: 21118
+      timeouts:
+        request: 0s
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /ws/relay
+      backendRefs:
+        - name: rustdesk
+          port: 21119
+      timeouts:
+        request: 0s
+    - backendRefs:
+        - name: rustdesk
+          port: 21114
+      timeouts:
+        request: 120s

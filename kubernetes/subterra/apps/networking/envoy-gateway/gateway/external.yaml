@@ -65,34 +65,72 @@ spec:
             matchLabels:
               kubernetes.io/metadata.name: dev
         kinds:
-          - kind: TCPRoute
+          - group: gateway.networking.k8s.io
+            kind: TCPRoute
     - name: smtp
       protocol: TCP
       port: 25
-      allowedRoutes: &mailRoutes
+      allowedRoutes: &appsTcpRoutes
         namespaces:
           from: Selector
           selector:
             matchLabels:
               kubernetes.io/metadata.name: apps
         kinds:
-          - kind: TCPRoute
+          - group: gateway.networking.k8s.io
+            kind: TCPRoute
     - name: smtps
       protocol: TCP
       port: 465
-      allowedRoutes: *mailRoutes
+      allowedRoutes: *appsTcpRoutes
     - name: imaps
       protocol: TCP
       port: 993
-      allowedRoutes: *mailRoutes
+      allowedRoutes: *appsTcpRoutes
     - name: pop3s
       protocol: TCP
       port: 995
-      allowedRoutes: *mailRoutes
+      allowedRoutes: *appsTcpRoutes
     - name: sieve
       protocol: TCP
       port: 4190
-      allowedRoutes: *mailRoutes
+      allowedRoutes: *appsTcpRoutes
+    - name: rustdesk-api
+      protocol: TCP
+      port: 21114
+      allowedRoutes: *appsTcpRoutes
+    - name: rustdesk-nat
+      protocol: TCP
+      port: 21115
+      allowedRoutes: *appsTcpRoutes
+    - name: rustdesk-id
+      protocol: TCP
+      port: 21116
+      allowedRoutes: *appsTcpRoutes
+    - name: rustdesk-relay
+      protocol: TCP
+      port: 21117
+      allowedRoutes: *appsTcpRoutes
+    - name: rustdesk-ws-id
+      protocol: TCP
+      port: 21118
+      allowedRoutes: *appsTcpRoutes
+    - name: rustdesk-ws-relay
+      protocol: TCP
+      port: 21119
+      allowedRoutes: *appsTcpRoutes
+    - name: rustdesk-id-udp
+      protocol: UDP
+      port: 21116
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: apps
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: UDPRoute
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/envoyextensionpolicy_v1alpha1.json
 apiVersion: gateway.envoyproxy.io/v1alpha1

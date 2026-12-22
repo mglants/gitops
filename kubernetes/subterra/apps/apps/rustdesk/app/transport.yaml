@@ -1,0 +1,98 @@
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: rustdesk-api
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: rustdesk-api
+  rules:
+    - backendRefs:
+        - name: rustdesk
+          port: 21114
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: rustdesk-nat
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: rustdesk-nat
+  rules:
+    - backendRefs:
+        - name: rustdesk
+          port: 21115
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: rustdesk-id
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: rustdesk-id
+  rules:
+    - backendRefs:
+        - name: rustdesk
+          port: 21116
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: rustdesk-relay
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: rustdesk-relay
+  rules:
+    - backendRefs:
+        - name: rustdesk
+          port: 21117
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: rustdesk-ws-id
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: rustdesk-ws-id
+  rules:
+    - backendRefs:
+        - name: rustdesk
+          port: 21118
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: rustdesk-ws-relay
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: rustdesk-ws-relay
+  rules:
+    - backendRefs:
+        - name: rustdesk
+          port: 21119
+---
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: UDPRoute
+metadata:
+  name: rustdesk-id-udp
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: networking
+      sectionName: rustdesk-id-udp
+  rules:
+    - backendRefs:
+        - name: rustdesk
+          port: 21116
