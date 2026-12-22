@@ -1,5 +1,5 @@
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: mailu-smtp
@@ -13,7 +13,7 @@ spec:
         - name: mailu-front-ext
           port: 25
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: mailu-smtps
@@ -27,7 +27,7 @@ spec:
         - name: mailu-front-ext
           port: 465
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: mailu-imaps
@@ -41,7 +41,7 @@ spec:
         - name: mailu-front-ext
           port: 993
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: mailu-pop3s
@@ -55,7 +55,7 @@ spec:
         - name: mailu-front-ext
           port: 995
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: mailu-sieve

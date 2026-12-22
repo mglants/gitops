@@ -1,5 +1,5 @@
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: rustdesk-api
@@ -13,7 +13,7 @@ spec:
         - name: rustdesk
           port: 21114
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: rustdesk-nat
@@ -27,7 +27,7 @@ spec:
         - name: rustdesk
           port: 21115
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: rustdesk-id
@@ -41,7 +41,7 @@ spec:
         - name: rustdesk
           port: 21116
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: rustdesk-relay
@@ -55,7 +55,7 @@ spec:
         - name: rustdesk
           port: 21117
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: rustdesk-ws-id
@@ -69,7 +69,7 @@ spec:
         - name: rustdesk
           port: 21118
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: rustdesk-ws-relay
@@ -83,7 +83,7 @@ spec:
         - name: rustdesk
           port: 21119
 ---
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: UDPRoute
 metadata:
   name: rustdesk-id-udp
