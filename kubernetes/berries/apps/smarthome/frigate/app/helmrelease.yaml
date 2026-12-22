@@ -6,6 +6,8 @@ metadata:
   namespace: smarthome
 spec:
   interval: 5m
+  # ARM workers can take more than five minutes to unpack the Frigate image.
+  timeout: 20m
   chart:
     spec:
       # renovate: registryUrl=https://k8s-at-home.com/charts/
