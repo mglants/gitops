@@ -15,13 +15,13 @@ spec:
   wait: false # no flux ks dependents
   components:
     - ../../../../components/kopiur/backup
+    - ../../../../components/kopiur/read-protected
   targetNamespace: networking
   postBuild:
     substitute:
       APP: uisp
       KOPIUR_CLAIM: uisp-config-v2
-      # Read owner-only database files on the backup clone without root.
-      KOPIUR_MOVER_UID: "911"
+      KOPIUR_MOVER_UID: "0"
       KOPIUR_MOVER_GID: "911"
       KOPIUR_MOVER_FSGID: "1000"
-      KOPIUR_MOVER_RUN_AS_NON_ROOT: "true"
+      KOPIUR_MOVER_RUN_AS_NON_ROOT: "false"
