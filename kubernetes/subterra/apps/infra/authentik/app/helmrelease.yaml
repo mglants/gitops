@@ -28,6 +28,8 @@ spec:
         use_ssl: true
         timeout: 30
     global:
+      image:
+        tag: "2026.5.10"
       env:
         - name: AUTHENTIK_SECRET_KEY
           valueFrom:
