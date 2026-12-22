@@ -67,7 +67,7 @@ spec:
       architecture: standalone
       image:
         repository: bitnamilegacy/redis
-        tag: 6.2.16
+        tag: 8.2.1
       auth:
         existingSecret: *secret
         existingSecretPasswordKey: REDIS_PASSWORD
