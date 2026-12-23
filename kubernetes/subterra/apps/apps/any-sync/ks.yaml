@@ -39,6 +39,10 @@ spec:
           value:
             repository: docker.io/valkey/valkey-bundle
             tag: 9.2.2-alpine@sha256:b0e28eda23c938c1fccd0ca889a185cfa04dbec212516418de2b3519545e89f3
+        # Load only Bloom. Search uses CPU instructions unavailable on Subterra.
+        - op: add
+          path: /spec/values/controllers/valkey/containers/server/command
+          value: ["valkey-server", "--loadmodule", "/usr/lib/valkey/libvalkey_bloom.so"]
   components:
     - ../../../../../components/valkey
     - ../../../../components/kopiur/backup
