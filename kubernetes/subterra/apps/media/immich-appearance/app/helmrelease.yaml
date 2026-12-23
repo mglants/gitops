@@ -54,8 +54,7 @@ spec:
               THREADS: "2"
               RPS: "5"
               MAX_BYTES: "1610612736"
-              AUTH_MODE: basic
-              ADMIN_PASSWORD_FILE: /run/appearance-admin/ADMIN_PASSWORD
+              AUTH_MODE: oidc
               OIDC_ISSUER: https://authentik.glants.xyz/application/o/immich-appearance/
               OIDC_PUBLIC_URL: https://appearance.ur30.dev
               OIDC_CLIENT_ID: immich-appearance
@@ -158,13 +157,4 @@ spec:
           api:
             app:
               - path: /run/appearance-oidc
-                readOnly: true
-      admin:
-        type: secret
-        name: immich-appearance-admin
-        defaultMode: 0440
-        advancedMounts:
-          api:
-            app:
-              - path: /run/appearance-admin
                 readOnly: true

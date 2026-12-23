@@ -10,11 +10,11 @@ Provision the following fields in the 1Password item `immich-appearance` in the 
 | --- | --- |
 | IMMICH_KEY | Scoped API key for the album organizer |
 | OWNER_ID | UUID returned by Immich GET /api/users/me for that key |
-| ADMIN_PASSWORD | Independent random printable ASCII password, preferably 32 or more characters |
+| OIDC_CLIENT_SECRET | Confidential client secret for the Authentik application |
 
 Grant user.read, person.read, face.read, asset.read, asset.view, asset.download and album.read. Include albumAsset.create and albumAsset.delete for confirmed publication and withdrawal. The tag picker also needs tag.read. Keep the same owner and server URL for the lifetime of the database.
 
-The secrets Kustomization waits for both ExternalSecrets. The application depends on it and Immich. The worker receives only the Immich credentials and its database connection. The API reads the admin password through a projected file. Updating a shared credential triggers workload reload through Reloader.
+The secrets Kustomization waits for both ExternalSecrets. The application depends on it and Immich. The worker receives only the Immich credentials and its database connection. Only the API mounts the OIDC client secret. Updating a shared credential triggers workload reload through Reloader.
 
 ## Check the rollout
 
@@ -27,7 +27,7 @@ kubectl -n media get helmrelease immich-appearance
 kubectl -n media get httproute immich-appearance -o yaml
 ```
 
-Check that both controllers are Ready, the HTTPRoute is accepted with resolved references, and the internal URL returns an authentication challenge. Sign in as `admin`. No scope is created on installation. Only scan an authorized source album. Keep manually confirmed publication destinations private and separate from event sources.
+Check that both controllers are Ready, the HTTPRoute is accepted with resolved references, and the internal URL redirects to Authentik. Sign in as an authorized group member. No scope is created on installation. Only scan an authorized source album. Keep manually confirmed publication destinations private and separate from event sources.
 
 The ServiceMonitor uses appearance-api and appearance-worker job labels. Long jobs can affect readiness. Inspect worker logs and progress before retrying. Scale workers through the HelmRelease and keep the shared request budget consistent across replicas.
 
@@ -36,3 +36,9 @@ The ServiceMonitor uses appearance-api and appearance-worker job labels. Long jo
 Change the commit tag and matching digest together after the Forgejo CPU smoke test passes. The manifest currently resolves anonymously. Configure a separate read-only image pull secret if the registry requires authentication. Confirm database migration compatibility before rolling back an image.
 
 The PostgresCluster is protected from Flux pruning and uses a separate pgBackRest path. Physical backups can contain obsolete publication requests. Before restoring, stop both roles, isolate the restored database from Immich and follow the extension recovery guide for physical snapshots. Reconcile publication intent before enabling writes. Retire the database and backups separately when decommissioning.
+
+## Authentik
+
+Use application slug and confidential client ID `immich-appearance`. Register the strict callback `https://appearance.ur30.dev/auth/callback` with RS256, S256 PKCE and the per-provider issuer. Include `groups` in the ID token for openid and profile. Bind the app to `immich-appearance-admins`. Every admitted user can administer the same organizer's scopes. Verify discovery, allowed and denied access, and local sign-out. Local sessions expire in one hour.
+
+Before rollout confirm the pinned image includes migration 017 and the provider is available. Keep the prior ADMIN_PASSWORD in 1Password for rollback. To roll back authentication restore the previous ExternalSecret and API password mount, switch AUTH_MODE to basic and remove OIDC egress. Leave the extension database in place.
