@@ -92,7 +92,17 @@ spec:
                   httpGet: {port: 8080, path: /ready}
                   timeoutSeconds: 5
       worker:
-        replicas: 1
+        replicas: 6
+        pod:
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: DoNotSchedule
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/controller: worker
+                  app.kubernetes.io/instance: immich-appearance
+                  app.kubernetes.io/name: immich-appearance
         annotations: *reload
         containers:
           app:
@@ -109,7 +119,7 @@ spec:
             securityContext: *security
             resources:
               requests: {cpu: 500m, memory: 512Mi}
-              limits: {cpu: "2", memory: 3Gi}
+              limits: {memory: 3Gi}
             probes:
               startup:
                 enabled: true

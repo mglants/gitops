@@ -1,6 +1,6 @@
 # Immich Appearance on Subterra
 
-The API and one CPU worker run in media. The API serves the review console through the internal HTTPS gateway. The extension has its own PostgreSQL cluster and never mounts the Immich library. The image includes NanoDet. This configuration uses the default appearance descriptor without additional model weights.
+The API and six CPU workers run in media. The scheduler spreads workers evenly across eligible hosts. Each worker requests 500m CPU and 512Mi memory, with a 3Gi memory limit and no CPU limit. The API serves the review console through the internal HTTPS gateway. The extension has its own PostgreSQL cluster and never mounts the Immich library. The image includes NanoDet. This configuration uses the default appearance descriptor without additional model weights.
 
 ## Activation
 
