@@ -40,7 +40,7 @@ spec:
                     key: JWT_AUTH_SECRET
               FRONT_END_DOMAIN: "*"
               SUB_PUBLIC_DOMAIN: "access.glants.xyz/sub"
-              REDIS_HOST: remnawave-redis.apps.svc.cluster.local
+              REDIS_HOST: remnawave-valkey.apps.svc.cluster.local
               REDIS_PORT: 6379
               REDIS_PASSWORD: valkey
               WEBHOOK_ENABLED: "true"
@@ -237,7 +237,7 @@ spec:
               LOG_TO_FILE: false
               REMNAWAVE_HOST: remnawave
               REMNAWAVE_PORT: 3000
-              REDIS_HOST: remnawave-redis.apps.svc.cluster.local
+              REDIS_HOST: remnawave-valkey.apps.svc.cluster.local
               REDIS_PORT: 6379
               REDIS_NAME: 1
               REDIS_PASSWORD: valkey
