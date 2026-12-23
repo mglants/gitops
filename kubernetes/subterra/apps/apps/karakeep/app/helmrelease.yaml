@@ -59,8 +59,8 @@ spec:
               NEXTAUTH_SECRET:
                 valueFrom:
                   secretKeyRef:
-                    name: karakeep-secret
-                    key: encryption_key
+                    name: karakeep-auth
+                    key: password
               NEXTAUTH_URL: https://karakeep.glants.xyz
               DISABLE_NEW_RELEASE_CHECK: true
             probes:
