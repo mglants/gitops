@@ -84,3 +84,8 @@ securityContext:
       - NET_ADMIN
       - SYS_ADMIN
       - SYS_RESOURCE
+
+# Preserve two BGP speakers during a rolling update.
+updateStrategy:
+  rollingUpdate:
+    maxUnavailable: 1
