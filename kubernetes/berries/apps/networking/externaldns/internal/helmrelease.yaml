@@ -17,10 +17,12 @@ spec:
       interval: 30m
 
   values:
+    policy: upsert-only
     fullnameOverride: *name
     podAnnotations:
       secret.reloader.stakater.com/reload: externaldns-internal-secrets
     extraArgs:
+      - --annotation-prefix=external-dns.alpha.kubernetes.io/
       - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
       - --crd-source-kind=DNSEndpoint
     domainFilters:
