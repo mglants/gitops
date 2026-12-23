@@ -503,7 +503,7 @@ spec:
           app:
             image:
               repository: hasura/graphql-engine
-              tag: v2.51.10@sha256:49a553e18f2d16403ba80df38ecef74cd3b4ac5a9e7d6f6c167dc854eae102ca
+              tag: v2.51.11@sha256:488f3c873b24080cd1c07fae4161bad2329462149f9309cdbdc9724a28b976ee
             env:
               POSTGRES_PASSWORD:
                 valueFrom:
