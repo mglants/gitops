@@ -81,6 +81,7 @@ securityContext:
       - SYS_RESOURCE
 
 # Preserve two BGP speakers during a rolling update.
+minReadySeconds: 20
 updateStrategy:
   rollingUpdate:
     maxUnavailable: 1
