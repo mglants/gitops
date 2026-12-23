@@ -2,71 +2,512 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: fluxer-next
-  namespace: apps
+  name: fluxer
 spec:
   interval: 30m
   timeout: 15m
-  chartRef:
-    kind: OCIRepository
-    name: fluxer-next
+  install:
+    remediation:
+      retries: 5
+  chart:
+    spec:
+      chart: app-template
+      version: 5.0.1
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-charts
+        namespace: flux-system
   values:
-    domain: chat.glants.xyz
-    maintenance: false
-    edge:
-      mode: proxy
-      trustedProxies: "10.244.0.0/16"
-    ingress:
-      enabled: false
-    httpRoute:
-      enabled: false
-    voice:
-      mode: external
+    # Shared pod settings; controllers only specify their differences.
+    defaultPodOptionsStrategy: merge
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+    environment:
+      livekit: &livekit_env
+        POD_INDEX:
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+        LIVEKIT_CONFIG: |-
+          log_level: info
+          port: 7880
+          redis:
+            address: fluxer-valkey.apps.svc.cluster.local:6379
+            db: 1
+          rtc:
+            node_ip: 193.41.79.236
+            advertise_internal_ip: true
+            stun_servers:
+              - turn.glants.xyz:3480
+              - stun.l.google.com:19302
+            tcp_port: 7881
+            udp_port: 7882
+            use_external_ip: false
+            turn_servers:
+              - host: turn.glants.xyz
+                port: 3480
+                protocol: udp
+                secret: __TURN_SHARED_SECRET__
+                ttl: 300
+              - host: turn.glants.xyz
+                port: 443
+                protocol: tls
+                secret: __TURN_SHARED_SECRET__
+                ttl: 300
+        TURN_SHARED_SECRET:
+          valueFrom:
+            secretKeyRef:
+              name: fluxer-env
+              key: FLUXER_TURN_SHARED_SECRET
+        LIVEKIT_WEBHOOK_URL: http://fluxer-next:8080/api/webhooks/livekit
+        LIVEKIT_API_KEY:
+          valueFrom:
+            secretKeyRef:
+              name: fluxer-env
+              key: FLUXER_LIVEKIT_API_KEY
+        LIVEKIT_API_SECRET:
+          valueFrom:
+            secretKeyRef:
+              name: fluxer-env
+              key: FLUXER_LIVEKIT_API_SECRET
+      meilisearch: &meilisearch_env
+        MEILI_ENV: production
+        MEILI_NO_ANALYTICS: 'true'
+        MEILI_UPGRADE_DB: 'true'
+        MEILI_MAX_INDEXING_MEMORY: 256mb
+        MEILI_MAX_INDEXING_THREADS: '2'
+        MEILI_MASTER_KEY:
+          valueFrom:
+            secretKeyRef:
+              name: fluxer-env
+              key: FLUXER_SEARCH_API_KEY
+    controllers:
+      next:
+        type: statefulset
+        replicas: 1
+        statefulset:
+          serviceName: fluxer-next
+        pod:
+          terminationGracePeriodSeconds: 130
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            fsGroupChangePolicy: OnRootMismatch
+        containers:
+          fluxer:
+            image:
+              repository: ghcr.io/fluxerapp/fluxer
+              tag: 2026.1222.183518
+              pullPolicy: IfNotPresent
+            envFrom:
+              - secretRef:
+                  name: fluxer-env
+            env:
+              FLUXER_API_PRESIGNED_HARVEST_DOWNLOADS_ENABLED: "false"
+              FLUXER_DATABASE_BACKEND: postgres
+              FLUXER_DOMAIN: chat.glants.xyz
+              FLUXER_EDGE_MODE: proxy
+              FLUXER_EDGE_TRUSTED_PROXIES: 10.244.0.0/16
+              FLUXER_EMAIL_APP_BASE_URL: https://chat.glants.xyz
+              FLUXER_EMAIL_ENABLED: "true"
+              FLUXER_EMAIL_FROM_EMAIL: noreply@glants.xyz
+              FLUXER_EMAIL_FROM_NAME: Fluxer
+              FLUXER_EMAIL_PROVIDER: smtp
+              FLUXER_EMAIL_SMTP_PORT: "465"
+              FLUXER_EMAIL_SMTP_TLS_MODE: implicit
+              FLUXER_INSTALL_METHOD: helm
+              FLUXER_KV_MODE: standalone
+              FLUXER_KV_URL: redis://fluxer-valkey:6379/0
+              FLUXER_LIVEKIT_BUNDLED: "false"
+              FLUXER_LIVEKIT_ENABLED: "true"
+              FLUXER_LIVEKIT_INTERNAL_URL: http://fluxer-livekit:7880
+              FLUXER_LIVEKIT_URL: https://chat.glants.xyz:443/livekit
+              FLUXER_MEILISEARCH_BUNDLED: "false"
+              FLUXER_PASSKEY_RP_ID: chat.glants.xyz
+              FLUXER_S3_BUCKET_CDN: fluxer
+              FLUXER_S3_BUCKET_HARVESTS: fluxer-harvests
+              FLUXER_S3_BUCKET_REPORTS: fluxer-reports
+              FLUXER_S3_BUCKET_UPLOADS: fluxer-uploads
+              FLUXER_S3_ENDPOINT: https://nas.ur30.ru:30002
+              FLUXER_S3_FORCE_PATH_STYLE: "true"
+              FLUXER_S3_PUBLIC_ENDPOINT: https://nas.ur30.ru:30002
+              FLUXER_S3_REGION: us-east-1
+              FLUXER_SEARCH_ENGINE: meilisearch
+              FLUXER_SEARCH_URL: http://fluxer-meilisearch:7700
+              FLUXER_STORAGE_BACKEND: s3
+              FLUXER_VAPID_EMAIL: admin@chat.glants.xyz
+              FLUXER_VOICE_P2P_STUN_URLS: stun:turn.glants.xyz:3480,stun:stun.l.google.com:19302
+              FLUXER_POSTGRES_URL:
+                valueFrom:
+                  secretKeyRef:
+                    key: uri
+                    name: fluxer-pgsql-pguser-fluxer
+              FLUXER_S3_ACCESS_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    key: FLUXER_S3_ACCESS_KEY_ID
+                    name: fluxer-env
+              FLUXER_S3_SECRET_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    key: FLUXER_S3_SECRET_ACCESS_KEY
+                    name: fluxer-env
+            ports:
+              - name: http
+                containerPort: 8080
+            resources:
+              limits:
+                memory: 3Gi
+              requests:
+                cpu: 250m
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /opt/fluxer/current/bin/fluxerd
+                      - health
+                      - --live
+                  failureThreshold: 24
+                  periodSeconds: 5
+                  successThreshold: 1
+                  timeoutSeconds: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /opt/fluxer/current/bin/fluxerd
+                      - health
+                  failureThreshold: 3
+                  periodSeconds: 10
+                  successThreshold: 1
+                  timeoutSeconds: 10
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /opt/fluxer/current/bin/fluxerd
+                      - health
+                      - --live
+                  failureThreshold: 3
+                  periodSeconds: 30
+                  successThreshold: 1
+                  timeoutSeconds: 10
+      livekit:
+        type: statefulset
+        replicas: 2
+        podDisruptionBudget:
+          minAvailable: 1
+        statefulset:
+          serviceName: fluxer-livekit-headless
+          podManagementPolicy: Parallel
+        annotations:
+          reloader.stakater.com/auto: 'true'
+        pod:
+          terminationGracePeriodSeconds: 18000
+          affinity:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/instance: fluxer
+                      app.kubernetes.io/controller: livekit
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            fsGroupChangePolicy: OnRootMismatch
+          labels:
+            fluxer.home.arpa/public: 'true'
+        containers:
+          livekit:
+            image:
+              repository: livekit/livekit-server
+              tag: v1.14.1
+            command:
+              - /bin/sh
+              - -c
+              - |
+                [ -n "$POD_INDEX" ] || { echo "missing LiveKit pod ordinal" >&2; exit 1; }
+                TCP_PORT=$((7881 + 2 * POD_INDEX))
+                UDP_PORT=$((7882 + 2 * POD_INDEX))
+                LIVEKIT_CONFIG="$(printf '%s' "$LIVEKIT_CONFIG" | sed "s/tcp_port: 7881/tcp_port: $TCP_PORT/;s/udp_port: 7882/udp_port: $UDP_PORT/")"
+                LIVEKIT_CONFIG="$(printf '%s' "$LIVEKIT_CONFIG" | sed "s/__TURN_SHARED_SECRET__/$TURN_SHARED_SECRET/")"
+                export LIVEKIT_KEYS="$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET"
+                export LIVEKIT_CONFIG="$(printf '%s\nwebhook:\n  api_key: %s\n  urls:\n    - %s\n' "$LIVEKIT_CONFIG" "$LIVEKIT_API_KEY" "$LIVEKIT_WEBHOOK_URL")"
+                exec /livekit-server
+            env: *livekit_env
+            ports:
+              - name: http
+                containerPort: 7880
+              - name: rtc-tcp
+                containerPort: 7881
+              - name: rtc-udp
+                containerPort: 7882
+                protocol: UDP
+            resources:
+              requests:
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                memory: 512Mi
+            securityContext: &container_security
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: http
+                  periodSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: http
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: http
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 6
+      meilisearch:
+        type: statefulset
+        replicas: 1
+        annotations:
+          reloader.stakater.com/auto: 'true'
+        pod:
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            fsGroupChangePolicy: OnRootMismatch
+        containers:
+          meilisearch:
+            image:
+              repository: getmeili/meilisearch
+              tag: v1.60
+            env: *meilisearch_env
+            ports:
+              - name: http
+                containerPort: 7700
+            resources:
+              limits:
+                memory: 1536Mi
+              requests:
+                cpu: 50m
+                memory: 256Mi
+            securityContext:
+              !!merge <<: *container_security
+              readOnlyRootFilesystem: true
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: http
+                  periodSeconds: 5
+                  failureThreshold: 120
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: http
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: http
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 6
+        statefulset:
+          serviceName: fluxer-meilisearch
+          podManagementPolicy: Parallel
+          persistentVolumeClaimRetentionPolicy:
+            whenDeleted: Retain
+            whenScaled: Retain
+          volumeClaimTemplates:
+            - name: data
+              accessMode: ReadWriteOnce
+              size: 10Gi
+              storageClass: truenas-iscsi
+              advancedMounts:
+                meilisearch:
+                  - path: /meili_data
+    service:
+      next:
+        controller: next
+        ports:
+          http:
+            port: 8080
+            targetPort: http
+      livekit:
+        controller: livekit
+        ports:
+          http:
+            port: 7880
+      livekit-headless:
+        controller: livekit
+        clusterIP: None
+        publishNotReadyAddresses: true
+        ports:
+          http:
+            port: 7880
+      livekit-rtc:
+        controller: livekit
+        extraSelectorLabels:
+          statefulset.kubernetes.io/pod-name: fluxer-livekit-0
+        type: LoadBalancer
+        ports:
+          rtc-tcp:
+            port: 7881
+          rtc-udp:
+            port: 7882
+            protocol: UDP
+        externalTrafficPolicy: Local
+        annotations:
+          lbipam.cilium.io/ips: 192.168.40.26
+      livekit-rtc-secondary:
+        controller: livekit
+        extraSelectorLabels:
+          statefulset.kubernetes.io/pod-name: fluxer-livekit-1
+        type: LoadBalancer
+        ports:
+          rtc-tcp:
+            port: 7883
+            targetPort: 7883
+          rtc-udp:
+            port: 7884
+            targetPort: 7884
+            protocol: UDP
+        externalTrafficPolicy: Local
+        annotations:
+          lbipam.cilium.io/ips: 192.168.40.27
+      meilisearch:
+        controller: meilisearch
+        ports:
+          http:
+            port: 7700
     persistence:
-      storageClass: truenas-iscsi
-      size: 20Gi
-    existingSecret: fluxer-env
-    postgres:
-      externalSecret: fluxer-pgsql-pguser-fluxer
-      externalSecretKey: uri
-    config:
-      FLUXER_DATABASE_BACKEND: postgres
-      FLUXER_KV_MODE: standalone
-      FLUXER_KV_URL: redis://fluxer-valkey:6379/0
-      FLUXER_STORAGE_BACKEND: s3
-      FLUXER_S3_ENDPOINT: https://nas.ur30.ru:30002
-      FLUXER_S3_PUBLIC_ENDPOINT: https://nas.ur30.ru:30002
-      FLUXER_S3_REGION: us-east-1
-      FLUXER_S3_FORCE_PATH_STYLE: "true"
-      FLUXER_S3_BUCKET_CDN: fluxer
-      FLUXER_S3_BUCKET_UPLOADS: fluxer-uploads
-      FLUXER_S3_BUCKET_REPORTS: fluxer-reports
-      FLUXER_S3_BUCKET_HARVESTS: fluxer-harvests
-      FLUXER_API_PRESIGNED_HARVEST_DOWNLOADS_ENABLED: "false"
-      FLUXER_SEARCH_ENGINE: meilisearch
-      FLUXER_MEILISEARCH_BUNDLED: "false"
-      FLUXER_SEARCH_URL: http://fluxer-meilisearch:7700
-      FLUXER_LIVEKIT_INTERNAL_URL: http://fluxer-livekit:7880
-      FLUXER_LIVEKIT_URL: https://chat.glants.xyz:443/livekit
-      FLUXER_VOICE_P2P_STUN_URLS: stun:turn.glants.xyz:3480,stun:stun.l.google.com:19302
-      FLUXER_PASSKEY_RP_ID: chat.glants.xyz
-      FLUXER_VAPID_EMAIL: admin@chat.glants.xyz
-      FLUXER_EMAIL_ENABLED: "true"
-      FLUXER_EMAIL_PROVIDER: smtp
-      FLUXER_EMAIL_FROM_EMAIL: noreply@glants.xyz
-      FLUXER_EMAIL_FROM_NAME: Fluxer
-      FLUXER_EMAIL_APP_BASE_URL: https://chat.glants.xyz
-      FLUXER_EMAIL_SMTP_PORT: "465"
-      FLUXER_EMAIL_SMTP_TLS_MODE: implicit
-    # Current Secret uses the AWS-style names. Native Fluxer also reads these aliases.
-    extraEnv:
-      - name: FLUXER_S3_ACCESS_KEY
-        valueFrom:
-          secretKeyRef:
-            name: fluxer-env
-            key: FLUXER_S3_ACCESS_KEY_ID
-      - name: FLUXER_S3_SECRET_KEY
-        valueFrom:
-          secretKeyRef:
-            name: fluxer-env
-            key: FLUXER_S3_SECRET_ACCESS_KEY
+      data:
+        type: persistentVolumeClaim
+        existingClaim: data-fluxer-next-0
+        advancedMounts:
+          next:
+            fluxer:
+              - path: /var/lib/fluxer
+      run:
+        type: emptyDir
+        advancedMounts:
+          next:
+            fluxer:
+              - path: /run/fluxer
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          next:
+            fluxer:
+              - path: /tmp
+      shm:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 256Mi
+        advancedMounts:
+          next:
+            fluxer:
+              - path: /dev/shm
+      meilisearch-tmp:
+        type: emptyDir
+        advancedMounts:
+          meilisearch:
+            meilisearch:
+              - path: /tmp
+    route:
+      main:
+        parentRefs:
+          - name: envoy-external
+            namespace: networking
+            sectionName: https
+        hostnames:
+          - chat.glants.xyz
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /livekit
+            backendRefs:
+              - identifier: livekit
+            timeouts:
+              request: 0s
+            filters:
+              - type: URLRewrite
+                urlRewrite:
+                  path:
+                    type: ReplacePrefixMatch
+                    replacePrefixMatch: /
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+            backendRefs:
+              - name: fluxer-next
+                port: 8080
+            timeouts:
+              request: 0s
+    rawResources:
+      backend-traffic-policy:
+        manifest:
+          apiVersion: gateway.envoyproxy.io/v1alpha1
+          kind: BackendTrafficPolicy
+          spec:
+            targetRefs:
+              - group: gateway.networking.k8s.io
+                kind: HTTPRoute
+                name: '{{ .Release.Name }}'
+            timeout:
+              http:
+                connectionIdleTimeout: 3600s
+                requestTimeout: 0s
+                streamIdleTimeout: 3600s

@@ -2,14 +2,12 @@
 
 ## Current deployment
 
-Flux reconciles `apps/fluxer-next` and `apps/fluxer` together in
-`cluster-apps-fluxer`. Both releases are required. The native application is
-defined in [helmrelease.yaml](app/helmrelease.yaml) with its chart digest pinned in
-[ocirepository.yaml](app/ocirepository.yaml).
-It runs one replica and uses the existing `fluxer-env` Secret and the Crunchy
-connection URI. A pod restart, upgrade or node drain interrupts sessions.
-The [supporting app-template release](app/helmrelease-support.yaml) owns the HTTPRoute, the external LiveKit
-pair and Meilisearch. The retired split workloads and their Services have been removed.
+The [bjw-s app-template release](app/helmrelease.yaml) named `apps/fluxer`
+owns the Fluxer StatefulSet, LiveKit pair, Meilisearch and Envoy route.
+The `next` controller keeps the Service name `fluxer-next` and mounts the
+existing claim `data-fluxer-next-0` directly. Keep replicas at one because
+the bundled NATS server and application keys share this volume. Restarts
+interrupt sessions. The shared Valkey component manages its own release.
 
 | Component | Current deployment |
 | --- | --- |
@@ -27,17 +25,19 @@ Kopiur policy `apps/fluxer` retains seven daily backups of `data-fluxer-next-0`
 on the NAS. Only the mover reads the staged copy as UID 0 with
 `DAC_READ_SEARCH` to include owner-only keys. Fluxer runs as UID 65532.
 
-Check both releases, the route, and the application after changes.
+Check the release, the route, and the application after changes.
 
 ```sh
-kubectl --context admin@subterra -n apps get helmrelease fluxer fluxer-next
+kubectl --context admin@subterra -n apps get helmrelease fluxer
 kubectl --context admin@subterra -n apps get httproute fluxer
 kubectl --context admin@subterra -n apps exec fluxer-next-0 -- fluxerd health
 curl -fsS https://chat.glants.xyz/_health
 ```
 
-Update the native chart and image as one release. Keep both data services
-managed by app-template when changing that chart. The former split application manifests are available in Git history. Never scale up the old writers alongside
+Update the `ghcr.io/fluxerapp/fluxer` tag in the `next` controller. Check
+upstream chart changes for new environment variables, probes and mounts.
+The former split application manifests are available in Git history.
+Never scale up the old writers alongside
 the native application. The new schema adds `fluxer_kv.sort_id`, backfills
 messages and reactions, and replaces indexes. A Git revert alone will not
 restore the old database, keys or queues.

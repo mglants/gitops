@@ -5,4 +5,4 @@ resources:
   - externalsecret.yaml
   - postgresCluster.yaml
   - dnsendpoint.yaml
-  - helmrelease-support.yaml
+  - helmrelease.yaml
