@@ -101,6 +101,7 @@ spec:
           topologySpreadConstraints:
             - maxSkew: 1
               topologyKey: kubernetes.io/hostname
+              matchLabelKeys: [pod-template-hash]
               whenUnsatisfiable: DoNotSchedule
               labelSelector:
                 matchLabels:
