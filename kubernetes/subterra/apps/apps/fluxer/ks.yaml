@@ -7,6 +7,8 @@ metadata:
 spec:
   components:
     - ../../../../../components/dragonfly
+    - ../../../../components/kopiur/backup
+    - ../../../../components/kopiur/read-protected
   patches:
     - target:
         group: dragonflydb.io
@@ -29,6 +31,11 @@ spec:
   postBuild:
     substitute:
       APP: fluxer
+      KOPIUR_CLAIM: data-fluxer-next-0
+      KOPIUR_MOVER_UID: "0"
+      KOPIUR_MOVER_GID: "65532"
+      KOPIUR_MOVER_FSGID: "1000"
+      KOPIUR_MOVER_RUN_AS_NON_ROOT: "false"
       DRAGONFLY_REPLICAS: "3"
   interval: 30m
   timeout: 15m

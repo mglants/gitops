@@ -1,5 +1,62 @@
 # Fluxer on Subterra
 
+## Current deployment
+
+Flux reconciles `apps/fluxer-next` and `apps/fluxer` together in
+`cluster-apps-fluxer`. Both releases are required. The native application is
+pinned by chart digest in [native-release.yaml](app/native-release.yaml).
+It runs one replica and uses the existing `fluxer-env` Secret and the Crunchy
+connection URI. A pod restart, upgrade or node drain interrupts sessions.
+The remaining app-template release owns the HTTPRoute, the external LiveKit
+pair, Meilisearch and the retained split workloads at zero replicas.
+
+| Component | Current deployment |
+| --- | --- |
+| HTTP and WebSocket | Envoy routes `chat.glants.xyz` to `fluxer-next:8080` with paths preserved |
+| Voice | Envoy strips `/livekit` for `fluxer-livekit:7880`. Both RTC addresses and TURN remain external. Callbacks use `http://fluxer-next:8080/api/webhooks/livekit` |
+| PostgreSQL | Three Crunchy instances in `fluxer-pgsql` with pgBackRest |
+| Cache | Three Dragonfly pods, database 0 for the application and 1 for LiveKit |
+| Objects | Four existing S3 buckets on the NAS |
+| Search | The existing `fluxer-meilisearch:7700` instance and its dedicated claim |
+| Jobs and keys | Bundled NATS and generated state on `data-fluxer-next-0` (20 GiB). The three old JetStream claims remain bound for rollback |
+
+## Operations
+
+Kopiur policy `apps/fluxer` retains seven daily backups of `data-fluxer-next-0`
+on the NAS. Only the mover reads the staged copy as UID 0 with
+`DAC_READ_SEARCH` to include owner-only keys. Fluxer runs as UID 65532.
+
+Check both releases, the route, and the application after changes.
+
+```sh
+kubectl --context admin@subterra -n apps get helmrelease fluxer fluxer-next
+kubectl --context admin@subterra -n apps get httproute fluxer
+kubectl --context admin@subterra -n apps exec fluxer-next-0 -- fluxerd health
+curl -fsS https://chat.glants.xyz/_health
+```
+
+Update the native chart and image as one release. Keep both data services
+managed by app-template when changing that chart. The split application
+image pins are rollback references. Never scale up the old writers alongside
+the native application. The new schema adds `fluxer_kv.sort_id`, backfills
+messages and reactions, and replaces indexes. A Git revert alone will not
+restore the old database, keys or queues.
+
+Before upgrades, verify recovery points for PostgreSQL, the NAS buckets,
+the current application volume, external search and secrets. Keep new writes
+gated if recovering across versions. Reconcile any post-cutover data before
+switching back. Verify real login, attachment upload, search, WebSocket events
+and a voice call after upgrades.
+
+## Historical split deployment
+
+The following notes describe the former installation. Use them only when
+investigating legacy resources or planning recovery. Its original deployment,
+routing and redundancy instructions no longer describe the active application.
+
+<details>
+<summary>Archived configuration and recovery notes</summary>
+
 This Flux deployment uses bjw-s's `app-template` chart **5.0.1**, matching the
 chart conventions used by other Subterra apps. One HelmRelease defines the
 21 workloads, Services, probes and storage. Fluxer configuration is maintained
@@ -321,3 +378,5 @@ the scheduler worker, and Meilisearch remain singletons. They recover through
 Kubernetes rescheduling and may interrupt their functions during node failure;
 this configuration does not implement redundant copies of a logical service shard.
 The NAS and router also remain shared infrastructure dependencies.
+
+</details>
