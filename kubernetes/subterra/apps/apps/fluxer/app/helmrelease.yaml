@@ -115,7 +115,7 @@ spec:
     # The chart ignores this helper map and consumes the resolved container values.
     environment:
       shared: &fluxer_shared_env
-        FLUXER_KV_URL: redis://fluxer-dragonfly:6379/0
+        FLUXER_KV_URL: redis://fluxer-valkey:6379/0
       service: &fluxer_service_env
         !!merge <<: *fluxer_shared_env
         FLUXER_SVC_PORT: '8090'
@@ -189,7 +189,7 @@ spec:
           log_level: info
           port: 7880
           redis:
-            address: fluxer-dragonfly.apps.svc.cluster.local:6379
+            address: fluxer-valkey.apps.svc.cluster.local:6379
             db: 1
           rtc:
             node_ip: 193.41.79.236
@@ -413,7 +413,7 @@ spec:
               - sh
               - -c
               - |-
-                for t in fluxer-nats:4222 fluxer-dragonfly:6379 fluxer-gifs:8090 fluxer-gifs-shard:8090 fluxer-messages:8090 fluxer-messages-shard:8090 fluxer-snowflakes:8090 fluxer-snowflakes-shard:8090 fluxer-unfurl:8090 fluxer-unfurl-shard:8090 fluxer-users:8090 fluxer-users-shard:8090; do until nc -z -w 2 "$(echo "$t" | cut -d: -f1)" "$(echo "$t" | cut -d: -f2)"; do echo waiting for $t; sleep 2; done; done
+                for t in fluxer-nats:4222 fluxer-valkey:6379 fluxer-gifs:8090 fluxer-gifs-shard:8090 fluxer-messages:8090 fluxer-messages-shard:8090 fluxer-snowflakes:8090 fluxer-snowflakes-shard:8090 fluxer-unfurl:8090 fluxer-unfurl-shard:8090 fluxer-users:8090 fluxer-users-shard:8090; do until nc -z -w 2 "$(echo "$t" | cut -d: -f1)" "$(echo "$t" | cut -d: -f2)"; do echo waiting for $t; sleep 2; done; done
             resources: &dependency_resources
               requests:
                 cpu: 10m

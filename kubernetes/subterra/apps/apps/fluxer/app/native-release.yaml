@@ -46,7 +46,7 @@ spec:
     config:
       FLUXER_DATABASE_BACKEND: postgres
       FLUXER_KV_MODE: standalone
-      FLUXER_KV_URL: redis://fluxer-dragonfly:6379/0
+      FLUXER_KV_URL: redis://fluxer-valkey:6379/0
       FLUXER_STORAGE_BACKEND: s3
       FLUXER_S3_ENDPOINT: https://nas.ur30.ru:30002
       FLUXER_S3_PUBLIC_ENDPOINT: https://nas.ur30.ru:30002
