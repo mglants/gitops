@@ -4,11 +4,12 @@
 
 Flux reconciles `apps/fluxer-next` and `apps/fluxer` together in
 `cluster-apps-fluxer`. Both releases are required. The native application is
-pinned by chart digest in [native-release.yaml](app/native-release.yaml).
+defined in [helmrelease.yaml](app/helmrelease.yaml) with its chart digest pinned in
+[ocirepository.yaml](app/ocirepository.yaml).
 It runs one replica and uses the existing `fluxer-env` Secret and the Crunchy
 connection URI. A pod restart, upgrade or node drain interrupts sessions.
-The remaining app-template release owns the HTTPRoute, the external LiveKit
-pair, Meilisearch and the retained split workloads at zero replicas.
+The [supporting app-template release](app/helmrelease-support.yaml) owns the HTTPRoute, the external LiveKit
+pair and Meilisearch. The retired split workloads and their Services have been removed.
 
 | Component | Current deployment |
 | --- | --- |
@@ -36,8 +37,7 @@ curl -fsS https://chat.glants.xyz/_health
 ```
 
 Update the native chart and image as one release. Keep both data services
-managed by app-template when changing that chart. The split application
-image pins are rollback references. Never scale up the old writers alongside
+managed by app-template when changing that chart. The former split application manifests are available in Git history. Never scale up the old writers alongside
 the native application. The new schema adds `fluxer_kv.sort_id`, backfills
 messages and reactions, and replaces indexes. A Git revert alone will not
 restore the old database, keys or queues.
@@ -81,7 +81,7 @@ Object storage uses the NAS S3 endpoint at
 It requests 100 GiB across seven `truenas-iscsi` volumes. Allow at least 8 GiB of
 free cluster memory; resource limits are higher than requests.
 
-## Traffic and DNS
+### Historical traffic and DNS
 
 `https://chat.glants.xyz` attaches to `networking/envoy-external`, listener
 `https`, and uses the existing `*.glants.xyz` certificate. Envoy routes directly
@@ -177,7 +177,7 @@ connections delivered audio. Selected ICE candidate statistics confirmed TLS
 relaying; unauthenticated TURN allocation returned 401. A node reboot was not
 part of this validation.
 
-## First deployment
+### Historical first deployment
 
 The four private buckets are provisioned on NAS HDD: `fluxer`, `fluxer-uploads`,
 `fluxer-reports` and `fluxer-harvests`, using region `us-east-1`. A dedicated MinIO
@@ -302,7 +302,7 @@ done
 Also test a WebSocket session, attachment upload and voice call from the intended
 client network. Confirm the HTTPRoute has `Accepted=True` and `ResolvedRefs=True`.
 
-## Recovery and upgrades
+### Historical recovery and upgrades
 
 Crunchy runs a full PostgreSQL backup on Sundays at 03:30 and differential
 backups on the other days at 03:30. Backups use the existing `pgo-s3-creds`
@@ -319,7 +319,7 @@ Secret `fluxer-pgsql-pguser-fluxer` should also be backed up with the database.
 it. Coordinate rotations with backing services.
 
 To update, review upstream deployment changes and update the per-container image
-tags in `app/helmrelease.yaml`. Track configuration, probes, shard discovery and
+tags in the former split manifest. Track configuration, probes, shard discovery and
 routing changes in the corresponding local manifests; app-template does not
 supply Fluxer-specific defaults. Lint and render with app-template before merging.
 Meilisearch uses a read-only root filesystem, writable temporary storage at `/tmp`
@@ -340,7 +340,7 @@ automatically. Preserve Secrets during the migration.
 Upstream operational guidance: [Kubernetes](https://docs.fluxer.app/operator/kubernetes/)
 and [reverse proxy requirements](https://docs.fluxer.app/operator/reverse-proxy/).
 
-## Redundancy and maintenance
+### Historical redundancy and maintenance
 
 The API, gateway, HTTP proxies, push service and five service routers run two
 replicas each, with required anti-affinity and a disruption budget retaining one
