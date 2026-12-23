@@ -14,9 +14,9 @@ spec:
         kind: HelmRelease
         name: .*-valkey
       patch: |-
-        - op: replace
-          path: /spec/values/networkpolicies/valkey/ingress/0/fromEndpoints/0/matchLabels/app.kubernetes.io~1instance
-          value: fluxer-next
+        - op: add
+          path: /spec/values/networkpolicies/valkey/ingress/0/fromEndpoints/0/matchLabels/app.kubernetes.io~1controller
+          value: next
         - op: add
           path: /spec/values/networkpolicies/valkey/ingress/0/fromEndpoints/-
           value:
