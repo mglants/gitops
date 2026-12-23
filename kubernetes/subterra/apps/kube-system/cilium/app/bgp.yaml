@@ -1,5 +1,5 @@
 ---
-apiVersion: cilium.io/v2alpha1
+apiVersion: cilium.io/v2
 kind: CiliumBGPClusterConfig
 metadata:
   name: cilium-bgp
@@ -13,13 +13,8 @@ spec:
           peerAddress: 192.168.48.1
           peerConfigRef:
             name: "cilium-peer"
-        - name: "router"
-          peerASN: 65001
-          peerAddress: 192.168.100.5
-          peerConfigRef:
-            name: "cilium-peer"
 ---
-apiVersion: cilium.io/v2alpha1
+apiVersion: cilium.io/v2
 kind: CiliumBGPPeerConfig
 metadata:
   name: cilium-peer
@@ -31,7 +26,7 @@ spec:
         matchLabels:
           advertise: main-pool
 ---
-apiVersion: cilium.io/v2alpha1
+apiVersion: cilium.io/v2
 kind: CiliumBGPAdvertisement
 metadata:
   name: bgp-advertisements
@@ -47,7 +42,7 @@ spec:
         matchExpressions:
           - {key: somekey, operator: NotIn, values: ['never-used-value']}
 ---
-apiVersion: cilium.io/v2alpha1
+apiVersion: cilium.io/v2
 kind: CiliumLoadBalancerIPPool
 metadata:
   name: main-pool
