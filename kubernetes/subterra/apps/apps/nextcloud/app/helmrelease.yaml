@@ -171,11 +171,15 @@ spec:
           hosts:
             - cloud.glants.xyz
     redis:
+      enabled: false
+    externalRedis:
       enabled: true
-      auth:
+      host: nextcloud-valkey
+      port: 6379
+      existingSecret:
         enabled: true
-        existingSecret: *secret
-        existingSecretPasswordKey: REDIS_PASSWORD
+        secretName: *secret
+        passwordKey: REDIS_PASSWORD
 
     service:
       type: LoadBalancer

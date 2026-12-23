@@ -18,6 +18,12 @@ spec:
         - op: replace
           path: /spec/values/networkpolicies/valkey/ingress/0/fromEndpoints/0/matchLabels/app.kubernetes.io~1instance
           value: fluxer-next
+        - op: add
+          path: /spec/values/networkpolicies/valkey/ingress/0/fromEndpoints/-
+          value:
+            matchLabels:
+              app.kubernetes.io/instance: fluxer
+              app.kubernetes.io/controller: livekit
     - target:
         group: dragonflydb.io
         version: v1alpha1
