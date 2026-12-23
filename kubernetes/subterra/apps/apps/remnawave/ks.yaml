@@ -47,11 +47,7 @@ spec:
           value: $(VALKEYCLI_AUTH)
         - op: add
           path: /spec/values/controllers/valkey/containers/exporter/env/REDIS_PASSWORD
-          value:
-            valueFrom:
-              secretKeyRef:
-                name: netbox-secret
-                key: REDIS_PASSWORD
+          value: valkey
   components:
     - ../../../../../components/valkey
     - ../../../../components/kopiur/backup

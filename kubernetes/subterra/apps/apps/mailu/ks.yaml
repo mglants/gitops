@@ -25,6 +25,13 @@ spec:
         - op: replace
           path: /spec/values/persistence/data/size
           value: 8Gi
+        # Retain the previous mail cache append-only log.
+        - op: test
+          path: /spec/values/controllers/valkey/containers/server/args/10
+          value: --appendonly
+        - op: replace
+          path: /spec/values/controllers/valkey/containers/server/args/11
+          value: "yes"
   components:
     - ../../../../../components/valkey
     - ../../../../components/kopiur/backup
