@@ -4,12 +4,8 @@ bandwidthManager:
   bbr: true
   enabled: true
 bpf:
+  datapathMode: veth
   masquerade: true
-bgp:
-  enabled: false
-  announce:
-    loadbalancerIP: true
-    podCIDR: false
 bpfClockProbe: true
 bgpControlPlane:
   enabled: true
@@ -26,7 +22,6 @@ dashboards:
   enabled: true
   annotations:
     grafana_folder: Cilium
-enableRuntimeDeviceDetection: true
 endpointRoutes:
   enabled: true
 envoy:
@@ -64,7 +59,8 @@ l2announcements:
 loadBalancer:
   algorithm: maglev
   mode: dsr
-localRedirectPolicy: true
+localRedirectPolicies:
+  enabled: true
 operator:
   rollOutPods: true
 rollOutCiliumPods: true
@@ -87,3 +83,8 @@ securityContext:
       - NET_ADMIN
       - SYS_ADMIN
       - SYS_RESOURCE
+
+# Keep five BGP speakers available during a rolling update.
+updateStrategy:
+  rollingUpdate:
+    maxUnavailable: 1
