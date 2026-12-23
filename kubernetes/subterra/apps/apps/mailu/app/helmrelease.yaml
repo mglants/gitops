@@ -254,7 +254,14 @@ spec:
           memory: 500Mi
 
     redis:
+      enabled: false
+    externalRedis:
       enabled: true
+      host: mailu-valkey.apps.svc.cluster.local
+      port: 6379
+      adminQuotaDbId: 1
+      adminRateLimitDbId: 2
+      rspamdDbId: 0
 
     ## @section Postfix parameters
     postfix:
