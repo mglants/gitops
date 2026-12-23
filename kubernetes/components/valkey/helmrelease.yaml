@@ -3,11 +3,11 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: searxng-valkey
+  name: ${APP}-valkey
 spec:
   chartRef:
     kind: OCIRepository
-    name: searxng-valkey
+    name: ${APP}-valkey
   interval: 30m
   values:
     controllers:
@@ -113,8 +113,8 @@ spec:
         endpointSelector:
           matchLabels:
             app.kubernetes.io/controller: valkey
-            app.kubernetes.io/instance: searxng-valkey
-            app.kubernetes.io/name: searxng-valkey
+            app.kubernetes.io/instance: ${APP}-valkey
+            app.kubernetes.io/name: ${APP}-valkey
         ingress:
           - fromEndpoints:
               - matchLabels:
@@ -135,7 +135,7 @@ spec:
       data:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
-        forceRename: searxng-valkey
+        forceRename: ${APP}-valkey
         size: 512Mi
         storageClass: truenas-iscsi
         advancedMounts:
@@ -150,7 +150,7 @@ spec:
       valkey:
         type: ClusterIP
         controller: valkey
-        forceRename: searxng-valkey
+        forceRename: ${APP}-valkey
         ports:
           redis:
             port: 6379

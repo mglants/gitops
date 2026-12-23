@@ -9,6 +9,9 @@ spec:
     - name: cluster-apps-truenas-csi
   interval: 1h
   path: ./kubernetes/subterra/apps/ai/searxng-valkey/app
+  postBuild:
+    substitute:
+      APP: searxng
   prune: true
   sourceRef:
     kind: GitRepository
