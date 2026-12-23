@@ -22,6 +22,7 @@ spec:
       registry: docker.io
       repository: bitnami/wordpress
       tag: 6.8.2
+      digest: sha256:c39b241cb5c23615e435a57db168b55bd6cd690bbd64a48b68e04aaabb7e0935
       pullPolicy: IfNotPresent
     updateStrategy:
       type: Recreate
