@@ -7,6 +7,7 @@ metadata:
 spec:
   components:
     - ../../../../components/kopiur/backup
+    - ../../../../components/kopiur/read-protected
   dependsOn:
     - name: cluster-apps-external-secrets-stores
     - name: cluster-apps-truenas-csi
@@ -15,8 +16,10 @@ spec:
     substitute:
       APP: cliproxyapi
       KOPIUR_CAPACITY: 5Gi
-      KOPIUR_MOVER_UID: "10000"
+      KOPIUR_MOVER_UID: "0"
       KOPIUR_MOVER_GID: "10000"
+      KOPIUR_MOVER_FSGID: "1000"
+      KOPIUR_MOVER_RUN_AS_NON_ROOT: "false"
   interval: 1h
   path: ./kubernetes/subterra/apps/ai/cliproxyapi/app
   prune: true
