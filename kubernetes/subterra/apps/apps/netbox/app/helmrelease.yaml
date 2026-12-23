@@ -63,14 +63,19 @@ spec:
       timeout: 10
       from: noreply@glants.xyz
     redis:
-      enabled: true
-      architecture: standalone
-      image:
-        repository: bitnamilegacy/redis
-        tag: 6.2.16
-      auth:
-        existingSecret: *secret
-        existingSecretPasswordKey: REDIS_PASSWORD
+      enabled: false
+    tasksRedis:
+      host: netbox-valkey
+      port: 6379
+      database: 0
+      existingSecretName: *secret
+      existingSecretKey: REDIS_PASSWORD
+    cachingRedis:
+      host: netbox-valkey
+      port: 6379
+      database: 1
+      existingSecretName: *secret
+      existingSecretKey: REDIS_PASSWORD
 
     persistence:
       enabled: true
