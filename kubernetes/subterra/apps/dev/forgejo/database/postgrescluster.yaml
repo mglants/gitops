@@ -55,7 +55,7 @@ spec:
       global:
         repo1-retention-full: "14"
         repo1-retention-full-type: time
-        repo1-path: /dev/forgejo/repo1
+        repo1-path: /dev/forgejo-pgsql/repo1
         repo1-s3-uri-style: path
         repo1-storage-port: "30002"
       repos:
