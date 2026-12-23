@@ -18,6 +18,7 @@ spec:
     - name: cluster-apps-truenas-csi
     - name: cluster-apps-crunchy-postgres-operator
   components:
+    - ../../../../../components/valkey
     - ../../../../components/kopiur/backup
   targetNamespace: apps
   postBuild:
@@ -28,3 +29,32 @@ spec:
       KOPIUR_MOVER_GID: "82"
       KOPIUR_MOVER_FSGID: "1000"
       KOPIUR_MOVER_RUN_AS_NON_ROOT: "false"
+  patches:
+    - target:
+        kind: HelmRelease
+        name: .*-valkey
+      patch: |-
+        - op: add
+          path: /spec/values/controllers/valkey/containers/server/env
+          value:
+            VALKEYCLI_AUTH:
+              valueFrom:
+                secretKeyRef:
+                  name: nextcloud-secret
+                  key: REDIS_PASSWORD
+        - op: add
+          path: /spec/values/controllers/valkey/containers/server/args/-
+          value: --requirepass
+        - op: add
+          path: /spec/values/controllers/valkey/containers/server/args/-
+          value: $(VALKEYCLI_AUTH)
+        - op: add
+          path: /spec/values/controllers/valkey/containers/exporter/env/REDIS_PASSWORD
+          value:
+            valueFrom:
+              secretKeyRef:
+                name: nextcloud-secret
+                key: REDIS_PASSWORD
+        - op: replace
+          path: /spec/values/persistence/data/size
+          value: 8Gi

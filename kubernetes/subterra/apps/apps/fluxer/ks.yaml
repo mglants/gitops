@@ -6,10 +6,18 @@ metadata:
   namespace: flux-system
 spec:
   components:
+    - ../../../../../components/valkey
     - ../../../../../components/dragonfly
     - ../../../../components/kopiur/backup
     - ../../../../components/kopiur/read-protected
   patches:
+    - target:
+        kind: HelmRelease
+        name: .*-valkey
+      patch: |-
+        - op: replace
+          path: /spec/values/networkpolicies/valkey/ingress/0/fromEndpoints/0/matchLabels/app.kubernetes.io~1instance
+          value: fluxer-next
     - target:
         group: dragonflydb.io
         version: v1alpha1
