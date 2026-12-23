@@ -33,7 +33,7 @@ The ServiceMonitor uses appearance-api and appearance-worker job labels. Long jo
 
 ## Updates and recovery
 
-Change the commit tag and matching digest together after the Forgejo CPU smoke test passes. The manifest currently resolves anonymously. Configure a separate read-only image pull secret if the registry requires authentication. Confirm database migration compatibility before rolling back an image.
+Change each controller’s commit tag and matching digest together after the Forgejo CPU smoke test passes. The API and workers are pinned separately to allow review-only updates without interrupting jobs. Coordinate both images for schema and model changes. The manifest currently resolves anonymously. Configure a separate read-only image pull secret if the registry requires authentication. Confirm database migration compatibility before rolling back an image.
 
 The PostgresCluster is protected from Flux pruning and uses a separate pgBackRest path. Physical backups can contain obsolete publication requests. Before restoring, stop both roles, isolate the restored database from Immich and follow the extension recovery guide for physical snapshots. Reconcile publication intent before enabling writes. Retire the database and backups separately when decommissioning.
 
