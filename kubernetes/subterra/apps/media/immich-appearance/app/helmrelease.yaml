@@ -43,8 +43,8 @@ spec:
           app:
             image:
               repository: git.glants.xyz/mglants/immich-appearance
-              tag: sha-da0a948cb4af177979999a30b37cf66b54c64ada
-              digest: sha256:175f4e176e1012556d433a5d8214c9808bd187743ef6e59b634a1738fc6d089b
+              tag: sha-67ef6332d8eefe4c937f1adc468ba4cf7ec414f6
+              digest: sha256:0219110c402077d55fb62dd740b3f0771725f38091c997e00e3f857afad8e039
             env:
               IMMICH_URL: &server http://immich-server.media.svc.cluster.local:2283/api
               DATABASE_URL: &db
