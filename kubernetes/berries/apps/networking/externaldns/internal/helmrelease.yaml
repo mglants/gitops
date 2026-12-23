@@ -31,6 +31,9 @@ spec:
     provider:
       name: webhook
       webhook:
+        livenessProbe:
+          httpGet:
+            path: /livez
         image:
           repository: ghcr.io/muhlba91/external-dns-provider-adguard
           tag: v12.0.0
