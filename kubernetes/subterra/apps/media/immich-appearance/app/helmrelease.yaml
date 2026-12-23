@@ -43,8 +43,8 @@ spec:
           app:
             image:
               repository: git.glants.xyz/mglants/immich-appearance
-              tag: sha-69d5b528a4f5b05ca0830530997917fb71455f53
-              digest: sha256:a7cd82d6c492c75987e8c772396e8d147b24cab010439f853e16d16e1ead87ad
+              tag: sha-da0a948cb4af177979999a30b37cf66b54c64ada
+              digest: sha256:175f4e176e1012556d433a5d8214c9808bd187743ef6e59b634a1738fc6d089b
             env:
               IMMICH_URL: &server http://immich-server.media.svc.cluster.local:2283/api
               DATABASE_URL: &db
@@ -54,7 +54,8 @@ spec:
                     key: uri
               THREADS: "2"
               RPS: &rps "25"
-              MAX_BYTES: "1610612736"
+              MAX_BYTES: &maxBytes "2684354560"
+              THUMBNAIL_CACHE_MIB: &thumbnailCache "128"
               AUTH_MODE: oidc
               OIDC_ISSUER: https://authentik.glants.xyz/application/o/immich-appearance/
               OIDC_PUBLIC_URL: https://appearance.ur30.dev
@@ -113,15 +114,16 @@ spec:
           app:
             image:
               repository: git.glants.xyz/mglants/immich-appearance
-              tag: sha-cb8a89c1175309987a46b8e190db5e0d748ca04a
-              digest: sha256:26ed149ad6afd789695ea513ca13b50fbac3d346d57c0694a4d5a9447f5fd49a
+              tag: sha-da0a948cb4af177979999a30b37cf66b54c64ada
+              digest: sha256:175f4e176e1012556d433a5d8214c9808bd187743ef6e59b634a1738fc6d089b
             command: [python, -m, backend.worker]
             env:
               IMMICH_URL: *server
               DATABASE_URL: *db
               THREADS: "2"
               RPS: *rps
-              MAX_BYTES: "1610612736"
+              MAX_BYTES: *maxBytes
+              THUMBNAIL_CACHE_MIB: *thumbnailCache
               WORKER_STALE_SECONDS: "900"
             envFrom: *credentials
             securityContext: *security
@@ -164,7 +166,7 @@ spec:
     persistence:
       scratch:
         type: emptyDir
-        sizeLimit: 4Gi
+        sizeLimit: 7Gi
         globalMounts:
           - path: /tmp
       oidc:

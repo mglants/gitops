@@ -31,6 +31,10 @@ Check that both controllers are Ready, the HTTPRoute is accepted with resolved r
 
 The ServiceMonitor uses appearance-api and appearance-worker job labels. Long jobs can affect readiness. Inspect worker logs and progress before retrying. Scale workers through the HelmRelease. The API and workers share one budget of 25 Immich requests per second. Adjust the rps anchor for both roles together. Monitor appearance_budget_wait_seconds and appearance_rate_limited_total during event scans.
 
+## Private thumbnail cache
+
+Both roles enable 128 MiB of disposable representative JPEGs in migration 018. The seven-day expiry and detection deletion limit retention. Protect database storage and exclude review_thumbnail data from logical dumps. Keep both roles on compatible versions before running the scope-specific backfill command in a worker. The 2.5 GiB input cap and 7 GiB scratch limit allow two concurrent original clips plus preview space in the API.
+
 ## Updates and recovery
 
 Change each controller’s commit tag and matching digest together after the Forgejo CPU smoke test passes. The API and workers are pinned separately to allow review-only updates without interrupting jobs. Coordinate both images for schema and model changes. The manifest currently resolves anonymously. Configure a separate read-only image pull secret if the registry requires authentication. Confirm database migration compatibility before rolling back an image.
