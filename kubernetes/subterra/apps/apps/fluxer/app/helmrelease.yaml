@@ -104,7 +104,7 @@ spec:
           fluxer:
             image:
               repository: ghcr.io/fluxerapp/fluxer
-              tag: 2026.1222.183518
+              tag: 2026.1223.200053
               pullPolicy: IfNotPresent
             envFrom:
               - secretRef:
