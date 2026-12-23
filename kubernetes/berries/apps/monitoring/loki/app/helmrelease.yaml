@@ -8,13 +8,13 @@ spec:
   interval: 5m
   chart:
     spec:
-      # renovate: registryUrl=https://grafana.github.io/helm-charts
+      # renovate: registryUrl=https://grafana-community.github.io/helm-charts
       chart: loki
-      version: 6.55.0
+      version: 22.6.1
       sourceRef:
         kind: HelmRepository
-        name: grafana-charts
-        namespace: flux-system
+        name: grafana-community-charts
+        namespace: monitoring
       interval: 5m
   values:
     deploymentMode: SimpleScalable
@@ -94,6 +94,8 @@ spec:
           region: us-east-1
 
     gateway:
+      metrics:
+        enabled: false
       replicas: 1
       enabled: true
       image:
@@ -155,7 +157,8 @@ spec:
 
     sidecar:
       image:
-        repository: ghcr.io/kiwigrid/k8s-sidecar
+        registry: ghcr.io
+        repository: kiwigrid/k8s-sidecar
       rules:
         searchNamespace: ALL
         folder: /rules/fake
