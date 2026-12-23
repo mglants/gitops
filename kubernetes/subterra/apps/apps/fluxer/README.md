@@ -15,7 +15,7 @@ pair, Meilisearch and the retained split workloads at zero replicas.
 | HTTP and WebSocket | Envoy routes `chat.glants.xyz` to `fluxer-next:8080` with paths preserved |
 | Voice | Envoy strips `/livekit` for `fluxer-livekit:7880`. Both RTC addresses and TURN remain external. Callbacks use `http://fluxer-next:8080/api/webhooks/livekit` |
 | PostgreSQL | Three Crunchy instances in `fluxer-pgsql` with pgBackRest |
-| Cache | Three Dragonfly pods, database 0 for the application and 1 for LiveKit |
+| Cache | One persistent Valkey pod, database 0 for the application and 1 for LiveKit |
 | Objects | Four existing S3 buckets on the NAS |
 | Search | The existing `fluxer-meilisearch:7700` instance and its dedicated claim |
 | Jobs and keys | Bundled NATS and generated state on `data-fluxer-next-0` (20 GiB). The three old JetStream claims remain bound for rollback |
@@ -73,10 +73,7 @@ longer required by Flux. The twelve Fluxer images retain the same verified
 CalVer tags; API and worker share `fluxer-api:2026.1015.210832`.
 
 The release uses the existing `apps` namespace. PostgreSQL 15 runs as a separate
-Crunchy PostgresCluster (`fluxer-pgsql`) with three instances spread across the three nodes. Dragonfly runs as
-`fluxer-dragonfly`, managed by the existing Dragonfly operator through the shared
-repository component with a Fluxer-specific override: three replicas on distinct nodes, no password authentication
-and no persistent storage. Each cache pod requests 256 MiB and retains its 768 MiB limit. PostgreSQL and Dragonfly are managed separately. The app-template release also includes
+Crunchy PostgresCluster (`fluxer-pgsql`) with three instances spread across the three nodes. The shared Valkey component provides `fluxer-valkey` on a TrueNAS iSCSI volume. The app-template release also includes
 NATS, Meilisearch and LiveKit. NATS and JetStream run without authentication,
 JetStream has three servers on distinct nodes, each with a retained 10 GiB PVC. Existing `JOBS` and `JOBS_DLQ` streams use three replicas.
 Object storage uses the NAS S3 endpoint at
@@ -111,7 +108,7 @@ The DNSEndpoint is consumed by the existing external-dns CRD sources. Its target
 **192.168.40.2**. Forward TCP 80/443 to that Envoy VIP. The existing Envoy HTTP
 listener redirects to HTTPS.
 
-LiveKit media bypasses the HTTP gateway. Two LiveKit StatefulSet pods run on distinct nodes and share Dragonfly database 1 for room routing.
+LiveKit media bypasses the HTTP gateway. Two LiveKit StatefulSet pods run on distinct nodes and share Valkey database 1 for room routing.
 Each pod has its own media LoadBalancer Service with `externalTrafficPolicy: Local`: ordinal 0 uses **192.168.40.26**, TCP **7881** and UDP **7882**; ordinal 1 uses **192.168.40.27**, TCP **7883** and UDP **7884**. The VIP was unused in the live
 Subterra Service allocations when prepared. Cilium's existing BGP configuration
 advertises the VIP from nodes hosting the backend, so router rules do not depend
@@ -262,10 +259,7 @@ pattern. The Fluxer database role uses `options: SUPERUSER`, matching the other
 Subterra application databases; no initialization SQL or bootstrap ConfigMap is needed.
 No Postgres password is needed in the 1Password item. Connections use
 `fluxer-pgsql-primary.apps.svc.cluster.local:5432`, database/user `fluxer`.
-The workload environment uses `FLUXER_KV_URL=redis://fluxer-dragonfly:6379/0`.
-The shared component configures a 768 MiB memory limit and no password or
-snapshots. Dragonfly replicates its state to the other pods, but losing all replicas loses that state; PostgreSQL
-and S3 remain the durable application stores.
+Fluxer uses `FLUXER_KV_URL=redis://fluxer-valkey:6379/0`. LiveKit uses database 1. The Cilium policy permits these clients on port 6379. Valkey saves an RDB snapshot after 300 seconds with at least one change. PostgreSQL and S3 remain the durable application stores.
 
 Commit and push the manifests to the GitOps main branch, then let Flux reconcile,
 or request reconciliation explicitly:
@@ -276,7 +270,7 @@ flux reconcile kustomization cluster-apps-fluxer -n flux-system --with-source
 kubectl -n apps get externalsecret fluxer
 kubectl -n apps get helmrelease fluxer
 kubectl -n apps get postgrescluster fluxer-pgsql
-kubectl -n apps get dragonfly fluxer-dragonfly
+kubectl -n apps get deployment fluxer-valkey
 kubectl -n apps get pods,pvc,httproute
 kubectl -n apps get service fluxer-livekit-rtc
 kubectl -n networking get gateway envoy-external
@@ -298,7 +292,7 @@ Verify the release and its public paths:
 ```sh
 kubectl -n apps wait deployment -l app.kubernetes.io/instance=fluxer --for=condition=Available --timeout=15m
 kubectl -n apps rollout status statefulset/fluxer-nats --timeout=15m
-kubectl -n apps rollout status statefulset/fluxer-dragonfly --timeout=15m
+kubectl -n apps rollout status deployment/fluxer-valkey --timeout=15m
 kubectl -n apps rollout status statefulset/fluxer-meilisearch --timeout=15m
 for path in /_health /api/_health /gateway/_health /media/_health /.well-known/fluxer /; do
   curl --fail --silent --show-error --output /dev/null "https://chat.glants.xyz${path}" || break
@@ -360,9 +354,7 @@ job. Fluxer creates new streams with one replica, so restore three-way replicati
 after deleting/recreating streams or restoring a fresh NATS deployment. Preserve
 the existing PVCs and stream/consumer state during normal upgrades.
 
-PostgreSQL has three instances with required node anti-affinity. Dragonfly has a
-primary and two operator-managed replicas across the nodes. Dragonfly replication
-is asynchronous and its pods have no persistent snapshots.
+PostgreSQL has three instances with required node anti-affinity. Valkey has a single replica. Restarts briefly interrupt cache access and an unclean shutdown can lose changes since the last snapshot.
 
 Both LiveKit pods share the signalling Service, while each media Service selects
 one StatefulSet ordinal. Public TCP/UDP ports must keep reaching the matching

@@ -7,7 +7,6 @@ metadata:
 spec:
   components:
     - ../../../../../components/valkey
-    - ../../../../../components/dragonfly
     - ../../../../components/kopiur/backup
     - ../../../../components/kopiur/read-protected
   patches:
@@ -24,24 +23,6 @@ spec:
             matchLabels:
               app.kubernetes.io/instance: fluxer
               app.kubernetes.io/controller: livekit
-    - target:
-        group: dragonflydb.io
-        version: v1alpha1
-        kind: Dragonfly
-        name: .*-dragonfly
-      patch: |-
-        - op: add
-          path: /spec/resources/requests/memory
-          value: 256Mi
-        - op: add
-          path: /spec/affinity
-          value:
-            podAntiAffinity:
-              requiredDuringSchedulingIgnoredDuringExecution:
-                - topologyKey: kubernetes.io/hostname
-                  labelSelector:
-                    matchLabels:
-                      app: fluxer-dragonfly
   postBuild:
     substitute:
       APP: fluxer
@@ -50,7 +31,6 @@ spec:
       KOPIUR_MOVER_GID: "65532"
       KOPIUR_MOVER_FSGID: "1000"
       KOPIUR_MOVER_RUN_AS_NON_ROOT: "false"
-      DRAGONFLY_REPLICAS: "3"
   interval: 30m
   timeout: 15m
   path: ./kubernetes/subterra/apps/apps/fluxer/app
@@ -61,7 +41,6 @@ spec:
   targetNamespace: apps
   dependsOn:
     - name: cluster-apps-coturn
-    - name: dragonfly-operator
     - name: cluster-apps-crunchy-postgres-operator
     - name: cluster-apps-external-secrets-stores
     - name: cluster-apps-truenas-csi
