@@ -1,6 +1,6 @@
 # Immich Appearance on Subterra
 
-The API and six CPU workers run in media. The scheduler spreads workers evenly across eligible hosts. Each worker requests 500m CPU and 512Mi memory, with a 3Gi memory limit and no CPU limit. The API serves the review console through the internal HTTPS gateway. The extension has its own PostgreSQL cluster and never mounts the Immich library. The image includes NanoDet. This configuration uses the default appearance descriptor without additional model weights.
+The API and six CPU workers run in media. The scheduler spreads workers evenly across eligible hosts. Each worker requests 500m CPU and 512Mi memory, with a 3Gi memory limit and no CPU limit. The API serves the review console through the internal HTTPS gateway. The extension has its own PostgreSQL cluster and never mounts the Immich library. The image includes NanoDet. Event scopes use OSNet-AIN x1.0 to rank cached representative crops on the API. Workers keep the base descriptor to preserve detection IDs and existing reviews.
 
 ## Activation
 
@@ -46,3 +46,8 @@ The PostgresCluster is protected from Flux pruning and uses a separate pgBackRes
 Use application slug and confidential client ID `immich-appearance`. Register the strict callback `https://appearance.ur30.dev/auth/callback` with RS256, S256 PKCE and the per-provider issuer. Include `groups` in the ID token for openid and profile. Bind the app to `immich-appearance-admins`. Every admitted user can administer the same organizer's scopes. Verify discovery, allowed and denied access, and local sign-out. Local sessions expire in one hour.
 
 Before rollout confirm the pinned image includes migration 017 and the provider is available. Keep the prior ADMIN_PASSWORD in 1Password for rollback. To roll back authentication restore the previous ExternalSecret and API password mount, switch AUTH_MODE to basic and remove OIDC egress. Leave the extension database in place.
+
+
+## Event model
+
+On a new installation, provision the 128 MiB models claim and place the pinned OSNet-AIN x1.0 export at its root as `osnet-ain.onnx` before starting the API. Use the Appearance repository's optional model installer and verify SHA-256 `f11a8fa82c3980f13f563210ddf197346bbd8d1bd0dca364c4ad6c4e39794116`. The API mounts the claim read-only and refuses to start with a missing or unexpected model. No model bytes belong in Git. Remove EVENT_AIN_MODEL to roll back event ranking. Keep OSNET_MODEL unset on both roles. The index lives in the extension database and is deleted with its detections.

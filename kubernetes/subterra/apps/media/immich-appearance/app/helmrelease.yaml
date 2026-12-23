@@ -43,8 +43,8 @@ spec:
           app:
             image:
               repository: git.glants.xyz/mglants/immich-appearance
-              tag: sha-f79d54cb6cb62a0259bae2b9065dbc8275291efe
-              digest: sha256:f349326cca480a3095a2533210e090c06baedd19ff6b42e80d7ba03ac070f99c
+              tag: sha-b2801b18f446a3db7c2efd49fb9e3a9053862c73
+              digest: sha256:235e1cdd87364367f949db2c5a01dac4cdfe90056e3d8157200de81c7367c0f0
             env:
               IMMICH_URL: &server http://immich-server.media.svc.cluster.local:2283/api
               DATABASE_URL: &db
@@ -56,6 +56,7 @@ spec:
               RPS: &rps "25"
               MAX_BYTES: &maxBytes "5368709120"
               THUMBNAIL_CACHE_MIB: &thumbnailCache "128"
+              EVENT_AIN_MODEL: /models/osnet-ain.onnx
               AUTH_MODE: oidc
               OIDC_ISSUER: https://authentik.glants.xyz/application/o/immich-appearance/
               OIDC_PUBLIC_URL: https://appearance.ur30.dev
@@ -164,6 +165,14 @@ spec:
           metrics:
             port: 9100
     persistence:
+      models:
+        type: persistentVolumeClaim
+        existingClaim: immich-appearance-models
+        advancedMounts:
+          api:
+            app:
+              - path: /models
+                readOnly: true
       scratch:
         type: emptyDir
         sizeLimit: 12Gi
