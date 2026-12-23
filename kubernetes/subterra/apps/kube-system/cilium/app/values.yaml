@@ -4,14 +4,9 @@ bandwidthManager:
   bbr: true
   enabled: true
 bpf:
+  datapathMode: veth
   masquerade: true
   tproxy: true
-bgp:
-  enabled: false
-  announce:
-    loadbalancerIP: true
-    podCIDR: false
-
 bgpControlPlane:
   enabled: true
 cgroup:
@@ -23,7 +18,6 @@ cluster:
   name: subterra
 cni:
   exclusive: false
-enableRuntimeDeviceDetection: true
 endpointRoutes:
   enabled: true
 envoy:
@@ -61,7 +55,8 @@ l2announcements:
 loadBalancer:
   algorithm: maglev
   mode: dsr
-localRedirectPolicy: true
+localRedirectPolicies:
+  enabled: true
 operator:
   rollOutPods: true
 rollOutCiliumPods: true
