@@ -48,7 +48,7 @@ spec:
       enabled: false
     synapse:
       redisOrValkey:
-        host: ess-dragonfly.matrix.svc.cluster.local
+        host: ess-valkey.matrix.svc.cluster.local
         port: 6379
         db: 0
       ingress:
@@ -161,7 +161,7 @@ spec:
           configSecretKey: mas.yaml
     matrixRTC:
       redisOrValkey:
-        host: ess-dragonfly.matrix.svc.cluster.local
+        host: ess-valkey.matrix.svc.cluster.local
         port: 6379
         db: 2
       ingress:
@@ -175,7 +175,7 @@ spec:
         secretKey: matrix-rtc-registration.yaml
       sfu:
         redisOrValkey:
-          host: ess-dragonfly.matrix.svc.cluster.local
+          host: ess-valkey.matrix.svc.cluster.local
           port: 6379
           db: 3
         useStunToDiscoverPublicIP: false
