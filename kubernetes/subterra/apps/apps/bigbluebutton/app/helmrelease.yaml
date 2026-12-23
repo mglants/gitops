@@ -46,7 +46,7 @@ spec:
           STT_PROVIDER: gladia
           GLADIA_LANGUAGES: ru,en
           GLADIA_CODE_SWITCHING: "true"
-          REDIS_HOST: bigbluebutton-dragonfly
+          REDIS_HOST: bigbluebutton-valkey
           REDIS_PORT: "6379"
           POSTGRES_HOST: bigbluebutton-pgsql-primary.apps.svc.cluster.local
           POSTGRES_PORT: "5432"
@@ -581,7 +581,7 @@ spec:
               tag: v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c
             env:
               # LiveKit reads REDIS_HOST ahead of the YAML address and needs host:port.
-              REDIS_HOST: bigbluebutton-dragonfly:6379
+              REDIS_HOST: bigbluebutton-valkey:6379
               LIVEKIT_CONFIG:
                 valueFrom:
                   secretKeyRef:
@@ -865,7 +865,7 @@ spec:
                   secretKeyRef:
                     name: bigbluebutton-pgsql-pguser-greenlight
                     key: uri
-              REDIS_URL: redis://bigbluebutton-dragonfly:6379/1
+              REDIS_URL: redis://bigbluebutton-valkey:6379/1
               SMTP_SERVER:
                 valueFrom:
                   secretKeyRef:
