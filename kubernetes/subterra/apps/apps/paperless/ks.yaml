@@ -33,6 +33,7 @@ spec:
     - name: cluster-apps-external-secrets-stores
     - name: cluster-apps-truenas-csi
   components:
+    - ../../../../../components/valkey
     - ../../../../components/kopiur/backup
     - ../../../../components/kopiur/read-protected
   targetNamespace: apps

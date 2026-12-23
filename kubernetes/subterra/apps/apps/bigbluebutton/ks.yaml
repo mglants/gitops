@@ -23,6 +23,7 @@ spec:
     - name: dragonfly-operator
   wait: false
   components:
+    - ../../../../../components/valkey
     - ../../../../../components/dragonfly
     - ../../../../components/kopiur/backup
   postBuild:

@@ -30,7 +30,30 @@ spec:
       KOPIUR_MOVER_GID: "0"
       KOPIUR_MOVER_FSGID: "1000"
       KOPIUR_MOVER_RUN_AS_NON_ROOT: "false"
+  patches:
+    - target:
+        kind: HelmRelease
+        name: .*-valkey
+      patch: |-
+        - op: add
+          path: /spec/values/controllers/valkey/containers/server/env
+          value:
+            VALKEYCLI_AUTH: valkey
+        - op: add
+          path: /spec/values/controllers/valkey/containers/server/args/-
+          value: --requirepass
+        - op: add
+          path: /spec/values/controllers/valkey/containers/server/args/-
+          value: $(VALKEYCLI_AUTH)
+        - op: add
+          path: /spec/values/controllers/valkey/containers/exporter/env/REDIS_PASSWORD
+          value:
+            valueFrom:
+              secretKeyRef:
+                name: netbox-secret
+                key: REDIS_PASSWORD
   components:
+    - ../../../../../components/valkey
     - ../../../../components/kopiur/backup
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json

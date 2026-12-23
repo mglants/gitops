@@ -12,7 +12,17 @@ spec:
     kind: GitRepository
     name: home-ops-kubernetes
   targetNamespace: matrix
+  patches:
+    - target:
+        kind: HelmRelease
+        name: .*-valkey
+      patch: |-
+        - op: replace
+          path: /spec/values/networkpolicies/valkey/ingress/0/fromEndpoints/0/matchLabels
+          value:
+            app.kubernetes.io/part-of: matrix-stack
   components:
+    - ../../../../../components/valkey
     - ../../../../components/kopiur/backup
   postBuild:
     substitute:

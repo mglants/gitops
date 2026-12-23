@@ -17,7 +17,16 @@ spec:
     - name: cluster-apps-external-secrets-stores
     - name: cluster-apps-truenas-csi
     - name: cluster-apps-crunchy-postgres-operator
+  patches:
+    - target:
+        kind: HelmRelease
+        name: .*-valkey
+      patch: |-
+        - op: replace
+          path: /spec/values/persistence/data/size
+          value: 8Gi
   components:
+    - ../../../../../components/valkey
     - ../../../../components/kopiur/backup
   targetNamespace: apps
   postBuild:

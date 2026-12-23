@@ -10,6 +10,7 @@ spec:
     labels:
       app.kubernetes.io/name: forgejo
   components:
+    - ../../../../../components/valkey
     - ../../../../../components/dragonfly
     - ../../../../components/kopiur/backup
   dependsOn:

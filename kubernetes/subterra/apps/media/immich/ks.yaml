@@ -19,3 +19,17 @@ spec:
   sourceRef:
     kind: GitRepository
     name: home-ops-kubernetes
+  postBuild:
+    substitute:
+      APP: immich-cache
+  patches:
+    - target:
+        kind: HelmRelease
+        name: .*-valkey
+      patch: |-
+        - op: replace
+          path: /spec/values/networkpolicies/valkey/ingress/0/fromEndpoints/0/matchLabels
+          value:
+            app.kubernetes.io/instance: immich
+  components:
+    - ../../../../../components/valkey
