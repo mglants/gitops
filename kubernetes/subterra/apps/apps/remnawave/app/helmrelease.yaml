@@ -65,20 +65,6 @@ spec:
               limits:
                 memory: 1Gi
 
-      redis:
-        containers:
-          redis:
-            image:
-              repository: ghcr.io/valkey-io/valkey
-              tag: 9.1.1
-            env:
-              VALKEY_EXTRA_FLAGS: "--requirepass valkey"
-            resources:
-              requests:
-                cpu: 5m
-                memory: 32Mi
-              limits:
-                memory: 128Mi
       node:
         containers:
           app:
@@ -440,11 +426,6 @@ spec:
             port: 3000
           metrics:
             port: 3001
-      redis:
-        controller: redis
-        ports:
-          http:
-            port: 6379
       subscription-page:
         controller: subscription-page
         ports:

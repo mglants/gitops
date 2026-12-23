@@ -24,8 +24,8 @@ parent Gateway: public DNS reaches 193.41.79.236 and internal DNS reaches
 192.168.40.2. The existing apex A record points directly to 193.41.79.236;
 Cloudflare proxying was disabled so Matrix discovery is accessible to clients.
 
-The shared Dragonfly component creates `ess-dragonfly` with its defaults:
-one replica, no password, no snapshots. Synapse uses database 0, RTC
+The shared Valkey component creates `ess-valkey` with one persistent replica
+and periodic RDB snapshots. Synapse uses database 0, RTC
 authorization database 2 and LiveKit database 3. These separate key spaces,
 without access isolation. Active-call state is ephemeral.
 

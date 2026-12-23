@@ -11,16 +11,7 @@ spec:
       app.kubernetes.io/name: forgejo
   components:
     - ../../../../../components/valkey
-    - ../../../../../components/dragonfly
     - ../../../../components/kopiur/backup
-  dependsOn:
-    - name: dragonfly-operator
-      namespace: flux-system
-  healthCheckExprs:
-    - apiVersion: dragonflydb.io/v1alpha1
-      kind: Dragonfly
-      failed: status.phase != 'ready'
-      current: status.phase == 'ready'
   interval: 1h
   path: "./kubernetes/subterra/apps/dev/forgejo/app"
   postBuild:

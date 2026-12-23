@@ -5,7 +5,7 @@ Kustomization. Uses the existing `apps` namespace; no Namespace is created.
 
 ## Files and ownership
 
-- `ks.yaml`: Flux dependencies, the existing Dragonfly and Kopiur components,
+- `ks.yaml`: Flux dependencies, the shared Valkey and Kopiur components,
   and a Kopiur source-list patch covering the three application data PVCs.
 - `app/helmrelease.yaml`: bjw-s app-template 5.0.1 controllers, Services,
   ConfigMaps, retained PVCs, Envoy HTTPRoutes and BackendTrafficPolicy.
@@ -36,7 +36,7 @@ as an immutable release; the version tags can be rebuilt with changed companion
 sources. Private packages require a separately configured image pull secret.
 
 Greenlight, Hasura and LiveKit use the audited official images with digest pins.
-Dragonfly's image and resource settings come unchanged from the component.
+Valkey's image and resource settings come unchanged from the component.
 There is no separate Redis controller, Service or PVC in the chart.
 
 ## Hosts and media networking
@@ -153,10 +153,9 @@ schedules. The mover runs as UID/GID/fsGroup 10001. PostgreSQL uses pgBackRest w
 or resources are used. Validate both database and media restores before relying
 on these backups; snapshots of an active capture may contain an incomplete file.
 
-Dragonfly uses the component defaults: one replica, no password and no snapshot
-persistence. A cold restart loses Redis-compatible state, including queue state
-and sessions. Durable media and PostgreSQL survive independently. Drain meetings
-before planned restarts and verify/recover unfinished recordings afterwards.
+Valkey uses one persistent replica and saves changes to disk every five minutes.
+An unexpected restart can lose recent queue changes and sessions. Drain meetings
+before planned restarts and check unfinished recordings afterwards.
 
 ## Review and activation
 
@@ -177,7 +176,7 @@ before planned restarts and verify/recover unfinished recordings afterwards.
    playback and MP4 download. Include external/mobile clients, TURN fallback,
    an orderly restart and backup/restore testing.
 
-Do not expose PostgreSQL, Dragonfly, Hasura's administrative endpoint, bootstrap
+Do not expose PostgreSQL, Valkey, Hasura's administrative endpoint, bootstrap
 or recording workers publicly. Their Services/configuration are internal.
 
 ## Local validation

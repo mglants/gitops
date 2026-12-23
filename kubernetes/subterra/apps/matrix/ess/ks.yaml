@@ -33,7 +33,6 @@ spec:
       KOPIUR_MOVER_FSGID: "1000"
       KOPIUR_MOVER_RUN_AS_NON_ROOT: "true"
   dependsOn:
-    - name: dragonfly-operator
     - name: cluster-apps-coturn
     - name: cluster-apps-external-secrets-stores
   healthChecks:

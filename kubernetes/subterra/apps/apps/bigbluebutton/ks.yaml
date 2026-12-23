@@ -20,11 +20,9 @@ spec:
     - name: cluster-apps-truenas-csi
     - name: envoy-gateway-gateway
     - name: cluster-apps-coturn
-    - name: dragonfly-operator
   wait: false
   components:
     - ../../../../../components/valkey
-    - ../../../../../components/dragonfly
     - ../../../../components/kopiur/backup
   postBuild:
     substitute:
