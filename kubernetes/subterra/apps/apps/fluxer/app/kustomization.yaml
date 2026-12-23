@@ -6,3 +6,4 @@ resources:
   - helmrelease.yaml
   - postgresCluster.yaml
   - dnsendpoint.yaml
+  - native-release.yaml
