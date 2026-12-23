@@ -54,7 +54,7 @@ spec:
                     key: uri
               THREADS: "2"
               RPS: &rps "25"
-              MAX_BYTES: &maxBytes "2684354560"
+              MAX_BYTES: &maxBytes "5368709120"
               THUMBNAIL_CACHE_MIB: &thumbnailCache "128"
               AUTH_MODE: oidc
               OIDC_ISSUER: https://authentik.glants.xyz/application/o/immich-appearance/
@@ -166,7 +166,7 @@ spec:
     persistence:
       scratch:
         type: emptyDir
-        sizeLimit: 7Gi
+        sizeLimit: 12Gi
         globalMounts:
           - path: /tmp
       oidc:

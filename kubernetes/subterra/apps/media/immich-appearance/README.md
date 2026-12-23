@@ -33,7 +33,7 @@ The ServiceMonitor uses appearance-api and appearance-worker job labels. Long jo
 
 ## Private thumbnail cache
 
-Both roles enable 128 MiB of disposable representative JPEGs in migration 018. The seven-day expiry and detection deletion limit retention. Protect database storage and exclude review_thumbnail data from logical dumps. Keep both roles on compatible versions before running the scope-specific backfill command in a worker. The 2.5 GiB input cap and 7 GiB scratch limit allow two concurrent original clips plus preview space in the API.
+Both roles enable 128 MiB of disposable representative JPEGs in migration 018. The seven-day expiry and detection deletion limit retention. Protect database storage and exclude review_thumbnail data from logical dumps. Keep both roles on compatible versions before running the scope-specific backfill command in a worker. The 5 GiB input cap and 12 GiB scratch limit allow two concurrent original clips plus preview space in the API.
 
 ## Updates and recovery
 
