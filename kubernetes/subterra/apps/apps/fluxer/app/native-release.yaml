@@ -26,7 +26,7 @@ spec:
     name: fluxer-next
   values:
     domain: chat.glants.xyz
-    maintenance: true
+    maintenance: false
     edge:
       mode: proxy
       trustedProxies: "10.244.0.0/16"

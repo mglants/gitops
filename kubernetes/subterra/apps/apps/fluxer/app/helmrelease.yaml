@@ -216,7 +216,7 @@ spec:
             secretKeyRef:
               name: fluxer-env
               key: FLUXER_TURN_SHARED_SECRET
-        LIVEKIT_WEBHOOK_URL: http://fluxer-api:8080/webhooks/livekit
+        LIVEKIT_WEBHOOK_URL: http://fluxer-next:8080/api/webhooks/livekit
         LIVEKIT_API_KEY:
           valueFrom:
             secretKeyRef:
@@ -341,7 +341,7 @@ spec:
     # Named YAML anchors share repeated probes, images and startup checks.
     controllers:
       api:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: &reload_on_change
@@ -428,6 +428,7 @@ spec:
                 drop:
                   - ALL
       worker:
+        replicas: 0
         annotations: *reload_on_change
         containers:
           worker:
@@ -457,7 +458,7 @@ spec:
                   timeoutSeconds: 5
         initContainers: *wait_for_backends
       gateway:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: *reload_on_change
@@ -536,7 +537,7 @@ spec:
             resources: *dependency_resources
             securityContext: *dependency_security
       media-proxy:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: *reload_on_change
@@ -569,7 +570,7 @@ spec:
         strategy: RollingUpdate
         initContainers: *wait_for_nats
       push:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: *reload_on_change
@@ -629,7 +630,7 @@ spec:
         strategy: RollingUpdate
         initContainers: *wait_for_nats
       admin:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: *reload_on_change
@@ -661,7 +662,7 @@ spec:
             probes: *http_health_probes
         strategy: RollingUpdate
       app-proxy:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: *reload_on_change
@@ -710,7 +711,7 @@ spec:
                 spec: *api_readiness_probe
         strategy: RollingUpdate
       static-proxy:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: *reload_on_change
@@ -845,7 +846,7 @@ spec:
                   timeoutSeconds: 5
                   failureThreshold: 6
       gifs:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: *reload_on_change
@@ -903,7 +904,7 @@ spec:
         strategy: RollingUpdate
         initContainers: *wait_for_nats
       messages:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: *reload_on_change
@@ -930,7 +931,7 @@ spec:
         strategy: RollingUpdate
         initContainers: *wait_for_nats
       snowflakes:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: *reload_on_change
@@ -957,7 +958,7 @@ spec:
         strategy: RollingUpdate
         initContainers: *wait_for_nats
       unfurl:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: *reload_on_change
@@ -984,7 +985,7 @@ spec:
         strategy: RollingUpdate
         initContainers: *wait_for_nats
       users:
-        replicas: 2
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 1
         annotations: *reload_on_change
@@ -1083,7 +1084,7 @@ spec:
                   - path: /meili_data
       nats:
         type: statefulset
-        replicas: 3
+        replicas: 0
         podDisruptionBudget:
           minAvailable: 2
         annotations: *reload_on_change
@@ -1180,7 +1181,7 @@ spec:
                   - path: /data
       gifs-shard:
         type: statefulset
-        replicas: 1
+        replicas: 0
         annotations: *reload_on_change
         containers:
           shard:
@@ -1197,7 +1198,7 @@ spec:
         initContainers: *wait_for_nats
       messages-shard:
         type: statefulset
-        replicas: 1
+        replicas: 0
         annotations: *reload_on_change
         containers:
           shard:
@@ -1214,7 +1215,7 @@ spec:
         initContainers: *wait_for_nats
       snowflakes-shard:
         type: statefulset
-        replicas: 1
+        replicas: 0
         annotations: *reload_on_change
         containers:
           shard:
@@ -1231,7 +1232,7 @@ spec:
         initContainers: *wait_for_nats
       unfurl-shard:
         type: statefulset
-        replicas: 1
+        replicas: 0
         annotations: *reload_on_change
         containers:
           shard:
@@ -1248,7 +1249,7 @@ spec:
         initContainers: *wait_for_nats
       users-shard:
         type: statefulset
-        replicas: 1
+        replicas: 0
         annotations: *reload_on_change
         containers:
           shard:
@@ -1429,23 +1430,13 @@ spec:
         rules:
           - matches:
               - path:
-                  type: Exact
-                  value: /_health
-              - path:
-                  type: Exact
-                  value: /.well-known/fluxer
-            backendRefs:
-              - identifier: api
-            timeouts: &route_timeouts
-              request: 0s
-          - matches:
-              - path:
                   type: PathPrefix
-                  value: /api
+                  value: /livekit
             backendRefs:
-              - identifier: api
-            timeouts: *route_timeouts
-            filters: &strip_prefix
+              - identifier: livekit
+            timeouts:
+              request: 0s
+            filters:
               - type: URLRewrite
                 urlRewrite:
                   path:
@@ -1454,64 +1445,12 @@ spec:
           - matches:
               - path:
                   type: PathPrefix
-                  value: /gateway
-            backendRefs:
-              - identifier: gateway
-            timeouts: *route_timeouts
-            filters: *strip_prefix
-          - matches:
-              - path:
-                  type: PathPrefix
-                  value: /media
-            backendRefs:
-              - identifier: media-proxy
-            timeouts: *route_timeouts
-            filters: *strip_prefix
-          - matches:
-              - path:
-                  type: PathPrefix
-                  value: /livekit
-            backendRefs:
-              - identifier: livekit
-            timeouts: *route_timeouts
-            filters: *strip_prefix
-          - matches:
-              - path:
-                  type: PathPrefix
-                  value: /admin
-            backendRefs:
-              - identifier: admin
-            timeouts: *route_timeouts
-            filters: *strip_prefix
-          - matches:
-              - path:
-                  type: PathPrefix
-                  value: /web
-              - path:
-                  type: PathPrefix
-                  value: /emoji
-              - path:
-                  type: PathPrefix
-                  value: /libs
-              - path:
-                  type: PathPrefix
-                  value: /avatars
-              - path:
-                  type: PathPrefix
-                  value: /badges
-              - path:
-                  type: PathPrefix
-                  value: /desktop
-            backendRefs:
-              - identifier: static-proxy
-            timeouts: *route_timeouts
-          - matches:
-              - path:
-                  type: PathPrefix
                   value: /
             backendRefs:
-              - identifier: app-proxy
-            timeouts: *route_timeouts
+              - name: fluxer-next
+                port: 8080
+            timeouts:
+              request: 0s
     rawResources:
       backend-traffic-policy:
         manifest:
