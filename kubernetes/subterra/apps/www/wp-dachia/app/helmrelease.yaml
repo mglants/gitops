@@ -65,6 +65,9 @@ spec:
       enabled: false
     mariadb:
       enabled: true
+      image:
+        # Keep MariaDB 12.1.2 until the database upgrade is planned.
+        digest: sha256:840d8dd9c0b0f9eba357310eee1c22cb14826c3a0fdc721e6058e9d522836056
       architecture: standalone
       auth:
         database: bitnami_wordpress
