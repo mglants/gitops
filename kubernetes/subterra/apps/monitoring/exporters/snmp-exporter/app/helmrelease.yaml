@@ -33,12 +33,5 @@ spec:
         tag: v0.9.0
         pullPolicy: IfNotPresent
     serviceMonitor:
-      enabled: true
-      namespace: monitoring
-      path: /snmp
-      scrapeTimeout: 10s
-      params:
-        - module:
-            - if_mib
-          name: main-switch
-          target: 172.16.5.254
+      # No active SNMP targets.
+      enabled: false
