@@ -72,7 +72,7 @@ spec:
               PAPERLESS_OCR_LANGUAGES: rus eng
               PAPERLESS_OCR_LANGUAGE: rus+eng
               # Configure redis integration
-              PAPERLESS_REDIS: redis://paperless-redis.apps.svc.cluster.local:6379
+              PAPERLESS_REDIS: redis://paperless-valkey.apps.svc.cluster.local:6379
               # Configure user permissions
               USERMAP_UID: '65534'
               USERMAP_GID: '65534'
