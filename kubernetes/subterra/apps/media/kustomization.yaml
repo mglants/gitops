@@ -9,6 +9,7 @@ resources:
   # Flux-Kustomizations
   - ./nfs/ks.yaml
   - ./immich/ks.yaml
+  - ./immich-appearance/ks.yaml
   - ./qbittorrent/ks.yaml
   - ./calibre-web/ks.yaml
   - ./piped/ks.yaml

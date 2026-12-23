@@ -1,0 +1,155 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: immich-appearance
+spec:
+  interval: 30m
+  timeout: 15m
+  releaseName: immich-appearance
+  chart:
+    spec:
+      chart: app-template
+      version: 4.6.2
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-charts
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 180
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      api:
+        replicas: 1
+        annotations: &reload
+          secret.reloader.stakater.com/reload: immich-appearance,appearance-pgsql-pguser-appearance
+        containers:
+          app:
+            image: &image
+              repository: git.glants.xyz/mglants/immich-appearance
+              tag: sha-4940678b6d0c9aa1e19b2fed8269df6708fab54a
+              digest: sha256:01a700b17281c244ad02c181747f80cc0d2b176fd0605c44b7e029c54f54d499
+            env:
+              IMMICH_URL: &server http://immich-server.media.svc.cluster.local:2283/api
+              DATABASE_URL: &db
+                valueFrom:
+                  secretKeyRef:
+                    name: appearance-pgsql-pguser-appearance
+                    key: uri
+              THREADS: "2"
+              RPS: "5"
+              MAX_BYTES: "1610612736"
+              ADMIN_PASSWORD_FILE: /run/appearance-admin/ADMIN_PASSWORD
+            envFrom: &credentials
+              - secretRef:
+                  name: immich-appearance
+            securityContext: &security
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests: {cpu: 100m, memory: 256Mi}
+              limits: {cpu: "2", memory: 2Gi}
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: {port: 8080, path: /health}
+                  periodSeconds: 5
+                  failureThreshold: 60
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: {port: 8080, path: /health}
+                  failureThreshold: 6
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: {port: 8080, path: /ready}
+                  timeoutSeconds: 5
+      worker:
+        replicas: 1
+        annotations: *reload
+        containers:
+          app:
+            image: *image
+            command: [python, -m, backend.worker]
+            env:
+              IMMICH_URL: *server
+              DATABASE_URL: *db
+              THREADS: "2"
+              RPS: "5"
+              MAX_BYTES: "1610612736"
+              WORKER_STALE_SECONDS: "900"
+            envFrom: *credentials
+            securityContext: *security
+            resources:
+              requests: {cpu: 500m, memory: 512Mi}
+              limits: {cpu: "2", memory: 3Gi}
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: {port: 9100, path: /health}
+                  periodSeconds: 5
+                  failureThreshold: 60
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: {port: 9100, path: /health}
+                  failureThreshold: 6
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: {port: 9100, path: /ready}
+                  timeoutSeconds: 5
+    service:
+      api:
+        controller: api
+        forceRename: immich-appearance-api
+        ports:
+          http:
+            port: 8080
+      worker:
+        controller: worker
+        forceRename: immich-appearance-worker
+        ports:
+          metrics:
+            port: 9100
+    persistence:
+      scratch:
+        type: emptyDir
+        sizeLimit: 4Gi
+        globalMounts:
+          - path: /tmp
+      admin:
+        type: secret
+        name: immich-appearance-admin
+        defaultMode: 0440
+        advancedMounts:
+          api:
+            app:
+              - path: /run/appearance-admin
+                readOnly: true

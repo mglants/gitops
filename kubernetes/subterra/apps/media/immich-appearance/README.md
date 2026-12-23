@@ -1,0 +1,38 @@
+# Immich Appearance on Subterra
+
+The API and one CPU worker run in media. The API serves the review console through the internal HTTPS gateway. The extension has its own PostgreSQL cluster and never mounts the Immich library. The image includes NanoDet. This configuration uses the default appearance descriptor without additional model weights.
+
+## Activation
+
+Provision the following fields in the 1Password item `immich-appearance` in the Subterra vault. Do not put their values in Git or Helm.
+
+| Field | Contents |
+| --- | --- |
+| IMMICH_KEY | Scoped API key for the album organizer |
+| OWNER_ID | UUID returned by Immich GET /api/users/me for that key |
+| ADMIN_PASSWORD | Independent random printable ASCII password, preferably 32 or more characters |
+
+Grant user.read, person.read, face.read, asset.read, asset.view, asset.download and album.read. Include albumAsset.create and albumAsset.delete for confirmed publication and withdrawal. The tag picker also needs tag.read. Keep the same owner and server URL for the lifetime of the database.
+
+The secrets Kustomization waits for both ExternalSecrets. The application depends on it and Immich. The worker receives only the Immich credentials and its database connection. The API reads the admin password through a projected file. Updating a shared credential triggers workload reload through Reloader.
+
+## Check the rollout
+
+```sh
+kubectl -n flux-system get kustomization cluster-apps-immich-appearance-secrets cluster-apps-immich-appearance
+kubectl -n media get externalsecret immich-appearance immich-appearance-admin
+kubectl -n media get postgrescluster appearance-pgsql
+kubectl -n media get deploy,svc -l app.kubernetes.io/instance=immich-appearance
+kubectl -n media get helmrelease immich-appearance
+kubectl -n media get httproute immich-appearance -o yaml
+```
+
+Check that both controllers are Ready, the HTTPRoute is accepted with resolved references, and the internal URL returns an authentication challenge. Sign in as `admin`. No scope is created on installation. Only scan an authorized source album. Keep manually confirmed publication destinations private and separate from event sources.
+
+The ServiceMonitor uses appearance-api and appearance-worker job labels. Long jobs can affect readiness. Inspect worker logs and progress before retrying. Scale workers through the HelmRelease and keep the shared request budget consistent across replicas.
+
+## Updates and recovery
+
+Change the commit tag and matching digest together after the Forgejo CPU smoke test passes. The manifest currently resolves anonymously. Configure a separate read-only image pull secret if the registry requires authentication. Confirm database migration compatibility before rolling back an image.
+
+The PostgresCluster is protected from Flux pruning and uses a separate pgBackRest path. Physical backups can contain obsolete publication requests. Before restoring, stop both roles, isolate the restored database from Immich and follow the extension recovery guide for physical snapshots. Reconcile publication intent before enabling writes. Retire the database and backups separately when decommissioning.
