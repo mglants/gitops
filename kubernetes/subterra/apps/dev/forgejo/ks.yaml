@@ -53,3 +53,18 @@ spec:
   targetNamespace: dev
   timeout: 5m
   wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: forgejo-database
+  namespace: flux-system
+spec:
+  interval: 1h
+  path: ./kubernetes/subterra/apps/dev/forgejo/database
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: home-ops-kubernetes
+  targetNamespace: apps
+  wait: false
