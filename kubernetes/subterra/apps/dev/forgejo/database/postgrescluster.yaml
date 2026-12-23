@@ -55,7 +55,7 @@ spec:
       global:
         repo1-retention-full: "14"
         repo1-retention-full-type: time
-        repo1-path: /forgejo/repo1
+        repo1-path: /dev/forgejo/repo1
         repo1-s3-uri-style: path
         repo1-storage-port: "30002"
       repos:
@@ -67,26 +67,3 @@ spec:
             bucket: crunchy-postgres
             endpoint: nas.ur30.ru
             region: us-east-1
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: forgejo-db-reader
-rules:
-  - apiGroups: [""]
-    resources: ["secrets"]
-    resourceNames: ["forgejo-pgsql-pguser-forgejo"]
-    verbs: ["get"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: forgejo-db-reader
-subjects:
-  - kind: ServiceAccount
-    name: forgejo-db-reader
-    namespace: dev
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: forgejo-db-reader

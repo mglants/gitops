@@ -66,5 +66,5 @@ spec:
   sourceRef:
     kind: GitRepository
     name: home-ops-kubernetes
-  targetNamespace: apps
+  targetNamespace: dev
   wait: false

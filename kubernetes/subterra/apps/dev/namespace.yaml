@@ -4,5 +4,6 @@ kind: Namespace
 metadata:
   name: dev
   labels:
+    pgo-enabled: "true"
     kustomize.toolkit.fluxcd.io/prune: disabled
     pod-security.kubernetes.io/enforce: privileged
