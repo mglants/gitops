@@ -42,8 +42,8 @@ spec:
           app:
             image: &image
               repository: git.glants.xyz/mglants/immich-appearance
-              tag: sha-4940678b6d0c9aa1e19b2fed8269df6708fab54a
-              digest: sha256:01a700b17281c244ad02c181747f80cc0d2b176fd0605c44b7e029c54f54d499
+              tag: sha-cb8a89c1175309987a46b8e190db5e0d748ca04a
+              digest: sha256:26ed149ad6afd789695ea513ca13b50fbac3d346d57c0694a4d5a9447f5fd49a
             env:
               IMMICH_URL: &server http://immich-server.media.svc.cluster.local:2283/api
               DATABASE_URL: &db
@@ -54,7 +54,13 @@ spec:
               THREADS: "2"
               RPS: "5"
               MAX_BYTES: "1610612736"
+              AUTH_MODE: basic
               ADMIN_PASSWORD_FILE: /run/appearance-admin/ADMIN_PASSWORD
+              OIDC_ISSUER: https://authentik.glants.xyz/application/o/immich-appearance/
+              OIDC_PUBLIC_URL: https://appearance.ur30.dev
+              OIDC_CLIENT_ID: immich-appearance
+              OIDC_ADMIN_GROUP: immich-appearance-admins
+              OIDC_CLIENT_SECRET_FILE: /run/appearance-oidc/OIDC_CLIENT_SECRET
             envFrom: &credentials
               - secretRef:
                   name: immich-appearance
@@ -144,6 +150,15 @@ spec:
         sizeLimit: 4Gi
         globalMounts:
           - path: /tmp
+      oidc:
+        type: secret
+        name: immich-appearance-oidc
+        defaultMode: 0440
+        advancedMounts:
+          api:
+            app:
+              - path: /run/appearance-oidc
+                readOnly: true
       admin:
         type: secret
         name: immich-appearance-admin
