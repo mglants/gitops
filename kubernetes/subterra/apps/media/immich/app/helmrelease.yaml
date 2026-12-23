@@ -18,7 +18,7 @@ spec:
         library:
           existingClaim: immich-library
     valkey:
-      enabled: true
+      enabled: false
     server:
       controllers:
         main:
@@ -27,6 +27,7 @@ spec:
           containers:
             main:
               env:
+                REDIS_HOSTNAME: immich-cache-valkey
                 IMMICH_CONFIG_OAUTH_ENABLED: "true"
                 IMMICH_CONFIG_OAUTH_BUTTON_TEXT: Login with Authentik
                 IMMICH_CONFIG_OAUTH_ISSUER_URL: https://authentik.glants.xyz/application/o/immich/
