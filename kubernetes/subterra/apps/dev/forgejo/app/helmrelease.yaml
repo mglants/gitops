@@ -11,9 +11,21 @@ spec:
   interval: 30m
   values:
     gitea:
+      additionalConfigFromEnvs:
+        - name: FORGEJO__DATABASE__PASSWD
+          valueFrom:
+            secretKeyRef:
+              name: forgejo-pgsql-pguser-forgejo
+              key: password
       admin:
         username: ""
       config:
+        database:
+          DB_TYPE: postgres
+          HOST: forgejo-pgsql-primary:5432
+          NAME: forgejo
+          USER: forgejo
+          SSL_MODE: require
         cache:
           ENABLED: true
           ADAPTER: redis
