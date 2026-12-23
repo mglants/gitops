@@ -53,7 +53,7 @@ spec:
                     name: appearance-pgsql-pguser-appearance
                     key: uri
               THREADS: "2"
-              RPS: "5"
+              RPS: &rps "25"
               MAX_BYTES: "1610612736"
               AUTH_MODE: oidc
               OIDC_ISSUER: https://authentik.glants.xyz/application/o/immich-appearance/
@@ -96,6 +96,7 @@ spec:
                   timeoutSeconds: 5
       worker:
         replicas: 6
+        strategy: RollingUpdate
         pod:
           topologySpreadConstraints:
             - maxSkew: 1
@@ -118,7 +119,7 @@ spec:
               IMMICH_URL: *server
               DATABASE_URL: *db
               THREADS: "2"
-              RPS: "5"
+              RPS: *rps
               MAX_BYTES: "1610612736"
               WORKER_STALE_SECONDS: "900"
             envFrom: *credentials

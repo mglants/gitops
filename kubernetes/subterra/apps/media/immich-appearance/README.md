@@ -29,7 +29,7 @@ kubectl -n media get httproute immich-appearance -o yaml
 
 Check that both controllers are Ready, the HTTPRoute is accepted with resolved references, and the internal URL redirects to Authentik. Sign in as an authorized group member. No scope is created on installation. Only scan an authorized source album. Keep manually confirmed publication destinations private and separate from event sources.
 
-The ServiceMonitor uses appearance-api and appearance-worker job labels. Long jobs can affect readiness. Inspect worker logs and progress before retrying. Scale workers through the HelmRelease and keep the shared request budget consistent across replicas.
+The ServiceMonitor uses appearance-api and appearance-worker job labels. Long jobs can affect readiness. Inspect worker logs and progress before retrying. Scale workers through the HelmRelease. The API and workers share one budget of 25 Immich requests per second. Adjust the rps anchor for both roles together. Monitor appearance_budget_wait_seconds and appearance_rate_limited_total during event scans.
 
 ## Updates and recovery
 
