@@ -1,0 +1,145 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: materialious
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: materialious
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+    controllers:
+      frontend:
+        containers:
+          app:
+            securityContext:
+              allowPrivilegeEscalation: false
+            image:
+              repository: docker.io/wardpearce/materialious
+              tag: latest@sha256:763903ece0369a103ace982d504bdff2087a2be0b3e48dd7047b87553bed8598
+            env:
+              VITE_DEFAULT_INVIDIOUS_INSTANCE: &url https://youtube.ur30.dev
+              VITE_DEFAULT_COMPANION_INSTANCE: *url
+              VITE_DEFAULT_SETTINGS: '{"proxyVideos":true}'
+            probes: &probes
+              readiness:
+                enabled: true
+              liveness:
+                enabled: true
+            resources:
+              requests: {cpu: 10m, memory: 32Mi}
+              limits: {memory: 256Mi}
+      companion:
+        annotations:
+          secret.reloader.stakater.com/reload: invidious-companion
+        containers:
+          app:
+            securityContext:
+              allowPrivilegeEscalation: false
+            image:
+              repository: quay.io/invidious/invidious-companion
+              tag: latest@sha256:1af9181595a226338ee3133cce04b34af4fd6491de12928496ec4df3067a181a
+            env:
+              HOST: 0.0.0.0
+              SERVER_SECRET_KEY: &key
+                valueFrom:
+                  secretKeyRef:
+                    name: invidious-companion
+                    key: password
+            probes: *probes
+            resources:
+              requests: {cpu: 50m, memory: 256Mi}
+              limits: {memory: 1Gi}
+      invidious:
+        annotations:
+          secret.reloader.stakater.com/reload: invidious-pgsql-pguser-invidious,invidious-hmac,invidious-companion
+        containers:
+          app:
+            securityContext:
+              allowPrivilegeEscalation: false
+            image:
+              repository: quay.io/invidious/invidious
+              tag: master@sha256:6cbb2623d37d2ccd68b7c146b22c2445b316fb14b0156a2134e4d8916857de25
+            env:
+              COMPANION_KEY: *key
+              DB_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: invidious-pgsql-pguser-invidious
+                    key: password
+              HMAC_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: invidious-hmac
+                    key: password
+              INVIDIOUS_CONFIG: |
+                db:
+                  dbname: invidious
+                  user: invidious
+                  password: "$(DB_PASSWORD)"
+                  host: invidious-pgsql-primary
+                  port: 5432
+                check_tables: true
+                domain: youtube.ur30.dev
+                external_port: 443
+                https_only: true
+                registration_enabled: false
+                hmac_key: "$(HMAC_KEY)"
+                invidious_companion:
+                  - private_url: http://materialious-companion:8282/companion
+                    public_url: https://youtube.ur30.dev/companion
+                invidious_companion_key: "$(COMPANION_KEY)"
+            probes: *probes
+            resources:
+              requests: {cpu: 50m, memory: 256Mi}
+              limits: {memory: 1Gi}
+    service:
+      frontend:
+        controller: frontend
+        ports:
+          http:
+            port: 80
+      companion:
+        controller: companion
+        ports:
+          http:
+            port: 8282
+      invidious:
+        controller: invidious
+        ports:
+          http:
+            port: 3000
+    route:
+      web:
+        hostnames: [youtube.ur30.dev]
+        parentRefs:
+          - name: envoy-external
+            namespace: networking
+            sectionName: https
+        rules:
+          - matches:
+              - path: {type: PathPrefix, value: /companion}
+            backendRefs:
+              - identifier: companion
+                port: http
+            timeouts: {request: 0s}
+          - matches:
+              - path: {type: PathPrefix, value: /api}
+              - path: {type: PathPrefix, value: /vi}
+              - path: {type: PathPrefix, value: /ggpht}
+              - path: {type: PathPrefix, value: /sb}
+              - path: {type: PathPrefix, value: /videoplayback}
+              - path: {type: PathPrefix, value: /latest_version}
+            backendRefs:
+              - identifier: invidious
+                port: http
+            timeouts: {request: 0s}
+          - backendRefs:
+              - identifier: frontend
+                port: http

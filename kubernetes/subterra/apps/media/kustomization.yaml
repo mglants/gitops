@@ -13,3 +13,4 @@ resources:
   - ./qbittorrent/ks.yaml
   - ./calibre-web/ks.yaml
   - ./piped/ks.yaml
+  - ./materialious/ks.yaml

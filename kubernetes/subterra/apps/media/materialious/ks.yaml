@@ -1,0 +1,22 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cluster-apps-materialious
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 2m
+  timeout: 20m
+  targetNamespace: media
+  path: ./kubernetes/subterra/apps/media/materialious/app
+  prune: true
+  wait: true
+  dependsOn:
+    - name: cluster-apps-external-secrets-stores
+    - name: cluster-apps-crunchy-postgres-operator
+    - name: cluster-apps-truenas-csi
+    - name: envoy-gateway-gateway
+  sourceRef:
+    kind: GitRepository
+    name: home-ops-kubernetes
