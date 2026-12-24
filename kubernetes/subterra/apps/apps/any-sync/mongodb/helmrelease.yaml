@@ -8,12 +8,14 @@ spec:
   chart:
     spec:
       chart: mongodb
-      version: 19.1.28
+      version: 20.0.26
       sourceRef:
         kind: HelmRepository
         name: bitnami-charts
         namespace: flux-system
   values:
+    image:
+      digest: sha256:a8f81222e96dfbbe7969c2a13788632130ce53e4c732ead702c115c71d6b50cb
     architecture: replicaset
     replicaCount: 1
     auth:
