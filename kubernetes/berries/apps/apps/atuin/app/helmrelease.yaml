@@ -1,5 +1,4 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -7,23 +6,15 @@ metadata:
   namespace: apps
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 3.7.3
-      interval: 30m
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
-
+  chartRef:
+    kind: OCIRepository
+    name: atuin
   values:
     controllers:
       atuin:
         strategy: RollingUpdate
         annotations:
           reloader.stakater.com/auto: "true"
-
         containers:
           app:
             image:
@@ -38,7 +29,7 @@ spec:
                     name: atuin-db-secret
                     key: ATUIN_DB_URI
               ATUIN_HOST: 0.0.0.0
-              ATUIN_PORT: &port 8888
+              ATUIN_PORT: 8888
               ATUIN_OPEN_REGISTRATION: false
               ATUIN_TLS__ENABLE: false
               ATUIN_TLS__CERT_PATH: ""
@@ -60,18 +51,18 @@ spec:
                 memory: 128Mi
               limits:
                 memory: 512Mi
-
+        extraSelectorLabels:
+          app.kubernetes.io/component: atuin
     service:
       app:
         controller: atuin
         ports:
           http:
-            port: *port
-
+            port: 8888
     ingress:
       app:
         enabled: true
-        className: "internal-nginx"
+        className: internal-nginx
         hosts:
           - host: atuin.home
             paths:
@@ -79,7 +70,18 @@ spec:
                 service:
                   identifier: app
                   port: http
-
     persistence:
       config:
         type: emptyDir
+    global:
+      createDefaultServiceAccount: false
+    defaultPodOptions:
+      automountServiceAccountToken: true
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment|StatefulSet|DaemonSet
+            patch: |
+              - op: remove
+                path: /spec/selector/matchLabels/app.kubernetes.io~1controller
