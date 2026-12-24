@@ -13,7 +13,7 @@ spec:
     spec:
       # renovate: registryUrl=https://angelnu.github.io/helm-charts
       chart: pod-gateway
-      version: 6.6.1
+      version: 7.1.1
       interval: 15m
       sourceRef:
         kind: HelmRepository
@@ -21,57 +21,10 @@ spec:
         namespace: flux-system
   # See https://github.com/angelnu/helm-charts/blob/main/charts/apps/pod-gateway/values.yaml
   values:
-    image:
-      repository: ghcr.io/b-tuma/pod-gateway-udp
-      tag: v1.11.0
     webhook:
-      image:
-        repository: ghcr.io/angelnu/gateway-admision-controller
-        pullPolicy: Always
-        tag: v3.12.0
       gatewayAnnotation: setGateway
       gatewayDefault: false
       gatewayLabel: setGateway
-    addons:
-      vpn:
-        enabled: true
-        type: gluetun
-        securityContext:
-          capabilities:
-            add:
-              - NET_ADMIN
-        gluetun:
-          image:
-            repository: qmcgaw/gluetun
-            tag: v3.41.3
-            pullPolicy: Always
-        env:
-          - name: VPN_SERVICE_PROVIDER
-            value: custom
-          - name: VPN_TYPE
-            value: wireguard
-          - name: VPN_INTERFACE
-            value: wg0
-          - name: FIREWALL_ENABLED_DISABLING_IT_SHOOTS_YOU_IN_YOUR_FOOT
-            value: off
-          - name: DOT
-            value: off
-        envFrom:
-          - secretRef:
-              name: vpn-gateway-secret
-        # livenessProbe:
-        #   exec:
-        #     command:
-        #       - sh
-        #       - -c
-        #       - if [ $(wget -q -O- https://ipinfo.io/country) == 'SE' ]; then exit 0; else exit $?; fi
-        #   initialDelaySeconds: 30
-        #   periodSeconds: 60
-        #   failureThreshold: 3
-
-        networkPolicy:
-          enabled: false
-
     routed_namespaces:
       - vpn
       - media
@@ -109,3 +62,45 @@ spec:
         type: hostPath
         hostPath: /dev/net/tun
         hostPathType: CharDevice
+        advancedMounts:
+          main:
+            main:
+              - path: /dev/net/tun
+    controllers:
+      main:
+        containers:
+          main:
+            image:
+              repository: ghcr.io/b-tuma/pod-gateway-udp
+              tag: v1.11.0
+          gluetun:
+            enabled: true
+            securityContext:
+              capabilities:
+                add:
+                  - NET_ADMIN
+            env:
+              VPN_SERVICE_PROVIDER: custom
+              VPN_TYPE: wireguard
+              VPN_INTERFACE: wg0
+              FIREWALL_ENABLED_DISABLING_IT_SHOOTS_YOU_IN_YOUR_FOOT: "off"
+              DOT: "off"
+            envFrom:
+              - secretRef:
+                  name: vpn-gateway-secret
+            image:
+              repository: qmcgaw/gluetun
+              tag: v3.41.3
+              pullPolicy: Always
+      webhook:
+        forceRename: vpn-gateway-webhook-server
+        containers:
+          main:
+            image:
+              repository: ghcr.io/angelnu/gateway-admision-controller
+              pullPolicy: Always
+              tag: v3.12.0
+    # The gateway enforces VPN-only forwarding with iptables.
+    networkpolicies:
+      main:
+        enabled: false
