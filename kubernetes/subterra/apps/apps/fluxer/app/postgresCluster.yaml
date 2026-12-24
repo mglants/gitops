@@ -5,6 +5,7 @@ metadata:
   name: fluxer-pgsql
 spec:
   postgresVersion: 15
+  image: registry.developers.crunchydata.com/crunchydata/crunchy-postgres:ubi9-15.20-2647
   patroni:
     dynamicConfiguration:
       synchronous_mode: true
@@ -42,6 +43,7 @@ spec:
         type: AlphaNumeric
   backups:
     pgbackrest:
+      image: registry.developers.crunchydata.com/crunchydata/crunchy-pgbackrest:ubi9-2.59.3-2647
       configuration:
         - secret:
             name: pgo-s3-creds
