@@ -1,29 +1,14 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: any-sync
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 3.7.3
-      interval: 30m
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: any-sync
   values:
-    # defaultPodOptions:
-    #   securityContext:
-    #     runAsUser: 1000
-    #     runAsGroup: 1000
-    #     runAsNonRoot: true
-    #     fsGroup: 1000
-    #     fsGroupChangePolicy: "OnRootMismatch"
-
     controllers:
       consensusnode:
         annotations:
@@ -38,7 +23,8 @@ spec:
                 cpu: 10m
               limits:
                 memory: 1Gi
-
+        extraSelectorLabels:
+          app.kubernetes.io/component: consensusnode
       coordinator:
         annotations:
           reloader.stakater.com/auto: "true"
@@ -52,7 +38,8 @@ spec:
                 cpu: 10m
               limits:
                 memory: 1Gi
-
+        extraSelectorLabels:
+          app.kubernetes.io/component: coordinator
       filenode:
         annotations:
           reloader.stakater.com/auto: "true"
@@ -66,7 +53,8 @@ spec:
                 cpu: 10m
               limits:
                 memory: 1Gi
-
+        extraSelectorLabels:
+          app.kubernetes.io/component: filenode
       node-1:
         annotations:
           reloader.stakater.com/auto: "true"
@@ -80,6 +68,8 @@ spec:
                 cpu: 10m
               limits:
                 memory: 1Gi
+        extraSelectorLabels:
+          app.kubernetes.io/component: node-1
     service:
       consensusnode:
         controller: consensusnode
@@ -163,3 +153,15 @@ spec:
           node-1:
             app:
               - path: /storage
+    global:
+      createDefaultServiceAccount: false
+    defaultPodOptions:
+      automountServiceAccountToken: true
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment|StatefulSet|DaemonSet
+            patch: |
+              - op: remove
+                path: /spec/selector/matchLabels/app.kubernetes.io~1controller
