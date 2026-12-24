@@ -1,101 +1,137 @@
 ---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: frigate
   namespace: smarthome
 spec:
-  interval: 5m
-  # ARM workers can take more than five minutes to unpack the Frigate image.
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: frigate
   timeout: 20m
-  chart:
-    spec:
-      # renovate: registryUrl=https://k8s-at-home.com/charts/
-      chart: frigate
-      version: 8.2.2
-      sourceRef:
-        kind: HelmRepository
-        name: k8s-at-home-charts
-        namespace: flux-system
-      interval: 5m
+  upgrade:
+    chartNameChangeStrategy: InPlaceUpdate
   values:
-    image:
-      repository: ghcr.io/blakeblackshear/frigate
-      tag: 0.18.4
-    affinity:
-      nodeAffinity:
-        # Prefer the eight-core ROCK 5B+ for CPU detection, with Pi fallback.
-        preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            preference:
-              matchExpressions:
-                - key: kubernetes.io/hostname
-                  operator: In
-                  values:
-                    - berries-worker4
+    global:
+      createDefaultServiceAccount: false
+    controllers:
+      frigate:
+        strategy: Recreate
+        containers:
+          frigate:
+            image:
+              repository: ghcr.io/blakeblackshear/frigate
+              tag: 0.18.4
+              pullPolicy: IfNotPresent
+            env:
+              FRIGATE_RTSP_PASSWORD: ""
+              TZ: Europe/Moscow
+            probes:
+              liveness:
+                enabled: true
+                port: 5000
+              readiness:
+                enabled: true
+                port: 5000
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 5
+                port: 5000
+            ports:
+              - containerPort: 5000
+                name: http
+                protocol: TCP
+              - containerPort: 8554
+                name: rtsp
+                protocol: TCP
+            resources:
+              limits:
+                memory: 2000Mi
+              requests:
+                cpu: 1500m
+                memory: 1000Mi
+            securityContext:
+              privileged: false
+        pod:
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - preference:
+                    matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: In
+                        values:
+                          - berries-worker4
+                  weight: 100
+          automountServiceAccountToken: true
+          dnsPolicy: ClusterFirst
+          enableServiceLinks: true
+    service:
+      main:
+        controller: frigate
+        ports:
+          http:
+            port: 5000
+            protocol: TCP
+            targetPort: http
+          rtsp:
+            port: 8554
+            protocol: TCP
+            targetPort: 8554
+    persistence:
+      cache:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 512Mi
+        globalMounts:
+          - path: /tmp/cache
+      config:
+        type: secret
+        name: frigate-secret
+        globalMounts:
+          - path: /config/config.yml
+            subPath: config.yml
+      data:
+        existingClaim: frigate-data-v2
+        globalMounts:
+          - path: /data
+      media:
+        existingClaim: nfs-frigate-pvc
+        globalMounts:
+          - path: /media
+      shm:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 256Mi
+        globalMounts:
+          - path: /dev/shm
     ingress:
       main:
-        enabled: true
-        ingressClassName: internal-nginx
-        annotations:
-          nginx.ingress.kubernetes.io/whitelist-source-range: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
         hosts:
           - host: frigate.home
             paths:
               - path: /
                 pathType: Prefix
-    service:
-      main:
-        ports:
-          http:
-            port: 5000
-          rtsp:
-            enabled: true
-            port: 8554
-            protocol: TCP
-            targetPort: 8554
-    securityContext:
-      privileged: false
-    persistence:
-      data:
-        enabled: true
-        existingClaim: frigate-data-v2
-        mountPath: /data
-      media:
-        enabled: true
-        existingClaim: nfs-frigate-pvc
-        mountPath: /media
-      shm:
-        enabled: true
-        type: emptyDir
-        medium: Memory
-        sizeLimit: 256Mi
-        mountPath: /dev/shm
-      cache:
-        enabled: true
-        type: emptyDir
-        medium: Memory
-        sizeLimit: 512Mi
-        mountPath: /tmp/cache
-      config:
-        enabled: true
-        type: secret
-        name: frigate-secret
-        mountPath: /config/config.yml
-        subPath: config.yml
-    resources:
-      requests:
-        memory: 1000Mi
-        cpu: 1500m
-      limits:
-        memory: 2000Mi
-    env:
-      TZ: Europe/Moscow
-    configmap:
-      config:
-        enabled: false
-  valuesFrom:
-    - targetPath: configmap.config.data
-      kind: Secret
-      name: frigate-secret
-      valuesKey: config.yml
+                service:
+                  identifier: main
+                  port: 5000
+        annotations:
+          nginx.ingress.kubernetes.io/whitelist-source-range: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
+        className: internal-nginx
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: frigate
+            patch: |
+              - op: replace
+                path: /spec/selector
+                value:
+                  matchLabels:
+                    app.kubernetes.io/instance: frigate
+                    app.kubernetes.io/name: frigate
