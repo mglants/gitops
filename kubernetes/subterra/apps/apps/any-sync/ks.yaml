@@ -29,22 +29,7 @@ spec:
       KOPIUR_MOVER_GID: "0"
       KOPIUR_MOVER_FSGID: "1000"
       KOPIUR_MOVER_RUN_AS_NON_ROOT: "false"
-  patches:
-    - target:
-        kind: HelmRelease
-        name: .*-valkey
-      patch: |-
-        - op: replace
-          path: /spec/values/controllers/valkey/containers/server/image
-          value:
-            repository: docker.io/valkey/valkey-bundle
-            tag: 9.2.2-alpine@sha256:b0e28eda23c938c1fccd0ca889a185cfa04dbec212516418de2b3519545e89f3
-        # Load only Bloom. Search uses CPU instructions unavailable on Subterra.
-        - op: add
-          path: /spec/values/controllers/valkey/containers/server/command
-          value: ["valkey-server", "--loadmodule", "/usr/lib/valkey/libvalkey_bloom.so"]
   components:
-    - ../../../../../components/valkey
     - ../../../../components/kopiur/backup
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json

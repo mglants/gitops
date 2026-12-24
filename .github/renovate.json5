@@ -8,17 +8,6 @@
     "github>mglants/gitops//.github/renovate/grafanaDashboards.json5",
   ],
   ignorePaths: ["kubernetes/.archive/**"],
-  customManagers: [
-    {
-      customType: "regex",
-      description: "Track the Valkey bundle in Any-Sync's Flux patch",
-      managerFilePatterns: ["/^kubernetes\\/subterra\\/apps\\/apps\\/any-sync\\/ks\\.yaml$/"],
-      matchStrings: [
-        "repository: (?<depName>docker\\.io/valkey/valkey-bundle)\\s+tag: (?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
-      ],
-      datasourceTemplate: "docker",
-    },
-  ],
   flux: {
     fileMatch: ["^kubernetes/.+\\.ya?ml$"],
   },
