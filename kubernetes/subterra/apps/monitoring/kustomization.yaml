@@ -16,5 +16,4 @@ resources:
   - ./grafana/ks.yaml
   - ./grafana-mcp/ks.yaml
   - ./kube-prometheus-stack/ks.yaml
-  - ./nut/ks.yaml
   - ./victoria-logs/ks.yaml
