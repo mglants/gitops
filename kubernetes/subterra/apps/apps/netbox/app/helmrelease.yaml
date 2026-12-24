@@ -20,6 +20,8 @@ spec:
   values:
     # The worker and web pod share the same ReadWriteOnce media volume.
     worker:
+      updateStrategy:
+        type: Recreate
       affinity:
         podAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -28,10 +30,15 @@ spec:
                   app.kubernetes.io/instance: netbox
                   app.kubernetes.io/component: netbox
               topologyKey: kubernetes.io/hostname
+    # NetBox 4 schedules system housekeeping in rqworker.
+    housekeeping:
+      enabled: false
+    updateStrategy:
+      type: Recreate
     image:
       repository: netboxcommunity/netbox
       pullPolicy: IfNotPresent
-      tag: v3.7.8
+      tag: v4.7.8
     timeZone: Europe/Moscow
     existingSecret: &secret netbox-secret
     superuser:
@@ -121,6 +128,11 @@ spec:
             - netbox.custom_pipeline.add_groups
             - netbox.custom_pipeline.remove_groups
             - netbox.custom_pipeline.set_roles
+      - secret:
+          secretName: *secret
+          items:
+            - key: token-pepper.yaml
+              path: token-pepper.yaml
     extraVolumes:
       - name: netbox-sso-cm
         configMap:
