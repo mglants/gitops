@@ -6,6 +6,7 @@ metadata:
   namespace: infra
 spec:
   postgresVersion: 15
+  image: registry.developers.crunchydata.com/crunchydata/crunchy-postgres:ubi9-15.20-2647
   dataSource:
     pgbackrest:
       stanza: db
@@ -46,6 +47,7 @@ spec:
       options: SUPERUSER
   backups:
     pgbackrest:
+      image: registry.developers.crunchydata.com/crunchydata/crunchy-pgbackrest:ubi9-2.59.3-2647
       configuration:
         - secret:
             name: pgo-s3-creds
