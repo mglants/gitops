@@ -94,7 +94,7 @@ spec:
           app:
             image:
               repository: 1337kavin/piped-proxy
-              tag: latest@sha256:02ff4979b4cd2a39971e0a583f12b1a5ceff8ca34a13065fbbcc6ce4cb624d36
+              tag: latest@sha256:6929f060dac62c351e91a58cc19fab09d00757e79940ea3f2864a0671aa00f90
             command:
               - /app/piped-proxy
             envFrom:
