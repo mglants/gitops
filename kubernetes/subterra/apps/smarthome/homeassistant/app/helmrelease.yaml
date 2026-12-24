@@ -1,21 +1,15 @@
 ---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: home-assistant
   namespace: smarthome
 spec:
-  interval: 5m
-  chart:
-    spec:
-      # renovate: registryUrl=https://k8s-at-home.com/charts/
-      chart: home-assistant
-      version: 13.4.2
-      sourceRef:
-        kind: HelmRepository
-        name: k8s-at-home-charts
-        namespace: flux-system
-      interval: 5m
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: home-assistant
   timeout: 20m
   maxHistory: 2
   install:
@@ -26,118 +20,141 @@ spec:
     cleanupOnFail: true
     remediation:
       retries: 3
+    chartNameChangeStrategy: InPlaceUpdate
   uninstall:
     keepHistory: false
   values:
-    image:
-      repository: ghcr.io/home-assistant/home-assistant
-      tag: 2026.12.3
-    env:
-      TZ: Europe/Moscow
-      SECRET_RECORDER_DB_URL:
-        valueFrom:
-          secretKeyRef:
-            name: homeassistant-pgsql-pguser-home-assistant
-            key: uri
+    global:
+      createDefaultServiceAccount: false
+    controllers:
+      home-assistant:
+        strategy: Recreate
+        containers:
+          home-assistant:
+            image:
+              repository: ghcr.io/home-assistant/home-assistant
+              tag: 2026.12.3
+              pullPolicy: IfNotPresent
+            env:
+              SECRET_RECORDER_DB_URL:
+                valueFrom:
+                  secretKeyRef:
+                    key: uri
+                    name: homeassistant-pgsql-pguser-home-assistant
+              TZ: Europe/Moscow
+            ports:
+              - containerPort: 8123
+                name: http
+                protocol: TCP
+            resources:
+              limits:
+                memory: 2500Mi
+              requests:
+                cpu: 100m
+                memory: 1000Mi
+            probes:
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 5
+                port: 8123
+          codeserver:
+            image:
+              repository: codercom/code-server
+              tag: 4.151.0
+              pullPolicy: IfNotPresent
+            args:
+              - --user-data-dir
+              - /config/.vscode
+              - --auth
+              - none
+              - --port
+              - "12321"
+              - /config
+            ports:
+              - containerPort: 12321
+                name: codeserver
+                protocol: TCP
+            securityContext:
+              runAsUser: 0
+        pod:
+          automountServiceAccountToken: true
+          dnsPolicy: ClusterFirst
+          enableServiceLinks: true
     service:
+      codeserver:
+        forceRename: home-assistant-codeserver
+        controller: home-assistant
+        ports:
+          codeserver:
+            port: 12321
+            protocol: TCP
+            targetPort: codeserver
       main:
+        forceRename: home-assistant
+        controller: home-assistant
+        ports:
+          http:
+            port: 8123
+            protocol: TCP
+            targetPort: http
+        loadBalancerIP: 192.168.40.15
+        type: LoadBalancer
         annotations:
           external-dns.alpha.kubernetes.io/hostname: ha-direct.ur30.ru
           external-dns.alpha.kubernetes.io/type: internal
-        type: LoadBalancer
-        loadBalancerIP: 192.168.40.15
+    persistence:
+      config:
+        existingClaim: homeassistant-config-v2
+        globalMounts:
+          - path: /config
     ingress:
-      main:
-        enabled: true
-        ingressClassName: external-nginx
-        annotations:
-          nginx.org/websocket-services: home-assistant
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
-          external-dns.alpha.kubernetes.io/type: internal
+      codeserver:
+        forceRename: home-assistant-codeserver
         hosts:
-          - host: &host ha.ur30.ru
+          - host: ha-vscode.ur30.ru
             paths:
               - path: /
                 pathType: Prefix
+                service:
+                  identifier: codeserver
+                  port: 12321
+        annotations:
+          external-dns.alpha.kubernetes.io/type: internal
+          kubernetes.io/ingress.class: external-nginx
+          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
+        className: external-nginx
+      main:
+        forceRename: home-assistant
+        hosts:
+          - host: ha.ur30.ru
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: main
+                  port: 8123
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-prod
+          external-dns.alpha.kubernetes.io/type: internal
+          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
+          nginx.org/websocket-services: home-assistant
+        className: external-nginx
         tls:
           - hosts:
-              - *host
+              - ha.ur30.ru
             secretName: homeassistant-tls
-    metrics:
-      # -- Enable and configure a Prometheus serviceMonitor for the chart under this key.
-      # @default -- See values.yaml
-      enabled: false
-      serviceMonitor:
-        interval: 1m
-        scrapeTimeout: 30s
-        labels: {}
-        ## See https://www.ur30.local-assistant.io/docs/authentication/ for where to find
-        ## long lived access token creation under your account profile, which is
-        ## needed to monitor Home Assistant
-        # bearerTokenSecret:
-        #   name: ""
-        #   key: ""
-      # -- Enable and configure Prometheus Rules for the chart under this key.
-      # @default -- See values.yaml
-      prometheusRule:
-        enabled: false
-        labels: {}
-        # -- Configure additionial rules for the chart under this key.
-        # @default -- See prometheusrules.yaml
-        rules: []
-        # - alert: HomeAssistantAbsent
-        #   annotations:
-        #     description: Home Assistant has disappeared from Prometheus service discovery.
-        #     summary: Home Assistant is down.
-        #   expr: |
-        #     absent(up{job=~".*home-assistant.*"} == 1)
-        #   for: 5m
-        #   labels:
-        #     severity: critical
-    probes:
-      liveness:
-        enabled: false
-      readiness:
-        enabled: false
-      startup:
-        enabled: true
-    persistence:
-      config:
-        enabled: true
-        existingClaim: homeassistant-config-v2
-    addons:
-      codeserver:
-        enabled: true
-        image:
-          repository: codercom/code-server
-          tag: 4.151.0
-        workingDir: /config
-        args:
-          - --user-data-dir
-          - /config/.vscode
-          - --auth
-          - none
-        ingress:
-          enabled: true
-          ingressClassName: external-nginx
-          annotations:
-            kubernetes.io/ingress.class: external-nginx
-            nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
-            external-dns.alpha.kubernetes.io/type: internal
-          hosts:
-            - host: ha-vscode.ur30.ru
-              paths:
-                - path: /
-                  pathType: Prefix
-        volumeMounts:
-          - name: config
-            mountPath: /config
-    resources:
-      limits:
-        memory: 2500Mi
-      requests:
-        cpu: 100m
-        memory: 1000Mi
-    postgresql:
-      enabled: false
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: home-assistant
+            patch: |
+              - op: replace
+                path: /spec/selector
+                value:
+                  matchLabels:
+                    app.kubernetes.io/instance: home-assistant
+                    app.kubernetes.io/name: home-assistant
