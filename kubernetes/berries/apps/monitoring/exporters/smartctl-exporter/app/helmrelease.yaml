@@ -1,54 +1,102 @@
 ---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: smartctl-exporter
   namespace: monitoring
 spec:
-  chart:
-    spec:
-      chart: app-template
-      version: 1.5.1
-      interval: 30m
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
   interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: smartctl-exporter
+  upgrade:
+    chartNameChangeStrategy: InPlaceUpdate
   values:
-    nodeSelector:
-      kubernetes.io/arch: arm64
-    tolerations:
-      - key: node-role.kubernetes.io/control-plane
-        operator: Exists
-        effect: NoSchedule
-    controller:
-      type: daemonset
-    image:
-      repository: ghcr.io/mglants/smartctl-exporter
-      tag: 0.14.0
+    global:
+      createDefaultServiceAccount: false
+    controllers:
+      smartctl-exporter:
+        type: daemonset
+        containers:
+          smartctl-exporter:
+            image:
+              repository: ghcr.io/mglants/smartctl-exporter
+              tag: 0.14.0
+              pullPolicy: IfNotPresent
+            probes:
+              liveness:
+                enabled: true
+                port: 9633
+              readiness:
+                enabled: true
+                port: 9633
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 5
+                port: 9633
+            ports:
+              - containerPort: 9633
+                name: http
+                protocol: TCP
+            resources:
+              limits:
+                cpu: 50m
+                memory: 65Mi
+              requests:
+                cpu: 5m
+                memory: 32Mi
+            securityContext:
+              privileged: true
+              runAsUser: 0
+        pod:
+          automountServiceAccountToken: true
+          dnsPolicy: ClusterFirst
+          enableServiceLinks: true
+          nodeSelector:
+            kubernetes.io/arch: arm64
+          tolerations:
+            - effect: NoSchedule
+              key: node-role.kubernetes.io/control-plane
+              operator: Exists
     service:
       main:
+        controller: smartctl-exporter
         ports:
           http:
             port: 9633
-    serviceMonitor:
-      main:
-        enabled: true
-    resources:
-      requests:
-        cpu: 5m
-        memory: 32Mi
-      limits:
-        cpu: 50m
-        memory: 65Mi
-
-    securityContext:
-      privileged: true
-      runAsUser: 0
-
+            protocol: TCP
+            targetPort: http
     persistence:
       config:
-        enabled: true
         type: hostPath
         hostPath: /dev
+        globalMounts:
+          - path: /dev
+    serviceMonitor:
+      main:
+        forceRename: smartctl-exporter
+        service:
+          identifier: main
+        endpoints:
+          - interval: 1m
+            path: /metrics
+            port: http
+            scheme: http
+            scrapeTimeout: 10s
+        jobLabel: smartctl-exporter
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: DaemonSet
+              name: smartctl-exporter
+            patch: |
+              - op: replace
+                path: /spec/selector
+                value:
+                  matchLabels:
+                    app.kubernetes.io/instance: smartctl-exporter
+                    app.kubernetes.io/name: smartctl-exporter
