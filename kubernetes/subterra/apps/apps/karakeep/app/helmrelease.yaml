@@ -1,20 +1,13 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: karakeep
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 3.7.3
-      interval: 30m
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: karakeep
   values:
     defaultPodOptions:
       securityContext:
@@ -22,8 +15,8 @@ spec:
         runAsGroup: 1000
         runAsNonRoot: true
         fsGroup: 1000
-        fsGroupChangePolicy: "OnRootMismatch"
-
+        fsGroupChangePolicy: OnRootMismatch
+      automountServiceAccountToken: true
     controllers:
       karakeep:
         annotations:
@@ -73,7 +66,8 @@ spec:
                 cpu: 10m
               limits:
                 memory: 1Gi
-
+        extraSelectorLabels:
+          app.kubernetes.io/component: karakeep
       chrome:
         annotations:
           reloader.stakater.com/auto: "true"
@@ -101,7 +95,8 @@ spec:
                 cpu: 10m
               limits:
                 memory: 1Gi
-
+        extraSelectorLabels:
+          app.kubernetes.io/component: chrome
       meilisearch:
         annotations:
           reloader.stakater.com/auto: "true"
@@ -137,7 +132,8 @@ spec:
                 memory: 1Gi
               limits:
                 memory: 4Gi
-
+        extraSelectorLabels:
+          app.kubernetes.io/component: meilisearch
     service:
       app:
         controller: karakeep
@@ -154,10 +150,9 @@ spec:
         ports:
           http:
             port: 7700
-
     ingress:
       app:
-        className: "external-nginx"
+        className: external-nginx
         annotations:
           cert-manager.io/cluster-issuer: letsencrypt-prod
           external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
@@ -184,3 +179,13 @@ spec:
             app:
               - path: /meili_data
                 subPath: meilisearch
+    global:
+      createDefaultServiceAccount: false
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment|StatefulSet|DaemonSet
+            patch: |
+              - op: remove
+                path: /spec/selector/matchLabels/app.kubernetes.io~1controller
