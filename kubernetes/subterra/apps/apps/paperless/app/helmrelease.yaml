@@ -1,5 +1,4 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2beta1.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -7,24 +6,15 @@ metadata:
   namespace: apps
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 2.6.0
-      interval: 30m
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
-
+  chartRef:
+    kind: OCIRepository
+    name: paperless
   values:
     controllers:
       main:
         type: statefulset
-
         annotations:
-          reloader.stakater.com/auto: 'true'
-
+          reloader.stakater.com/auto: "true"
         statefulset:
           volumeClaimTemplates:
             - name: data-v2
@@ -33,50 +23,40 @@ spec:
               storageClass: truenas-iscsi
               globalMounts:
                 - path: /data/local
-
         pod:
           securityContext:
             supplementalGroups:
               - 65542
-
         containers:
           main:
             image:
               repository: ghcr.io/paperless-ngx/paperless-ngx
               tag: 3.6.3
             env:
-              # Configure application
               PAPERLESS_SECRET_KEY:
                 valueFrom:
                   secretKeyRef:
                     name: paperless-secret
                     key: PAPERLESS_SECRET_KEY
               PAPERLESS_URL: https://paperless.ur30.ru
-              PAPERLESS_PORT: '8000'
+              PAPERLESS_PORT: "8000"
               PAPERLESS_TIME_ZONE: Europe/Moscow
-              PAPERLESS_WEBSERVER_WORKERS: '2'
-              PAPERLESS_TASK_WORKERS: '2'
-              # Configure Remote User auth
-              PAPERLESS_ENABLE_HTTP_REMOTE_USER: 'true'
+              PAPERLESS_WEBSERVER_WORKERS: "2"
+              PAPERLESS_TASK_WORKERS: "2"
+              PAPERLESS_ENABLE_HTTP_REMOTE_USER: "true"
               PAPERLESS_HTTP_REMOTE_USER_HEADER_NAME: HTTP_X_AUTHENTIK_USERNAME
-              # Configure folders
               PAPERLESS_CONSUMPTION_DIR: /data/nas/incoming
               PAPERLESS_DATA_DIR: /data/local/data
               PAPERLESS_EXPORT_DIR: /data/nas/export
               PAPERLESS_MEDIA_ROOT: /data/local/media
-              # Configure folder importer
-              PAPERLESS_CONSUMER_POLLING: '60'
-              PAPERLESS_CONSUMER_RECURSIVE: 'true'
-              PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS: 'true'
-              # Configure OCR
+              PAPERLESS_CONSUMER_POLLING: "60"
+              PAPERLESS_CONSUMER_RECURSIVE: "true"
+              PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS: "true"
               PAPERLESS_OCR_LANGUAGES: rus eng
               PAPERLESS_OCR_LANGUAGE: rus+eng
-              # Configure redis integration
               PAPERLESS_REDIS: redis://paperless-valkey.apps.svc.cluster.local:6379
-              # Configure user permissions
-              USERMAP_UID: '65534'
-              USERMAP_GID: '65534'
-              # Configure admin user
+              USERMAP_UID: "65534"
+              USERMAP_GID: "65534"
               PAPERLESS_ADMIN_USER:
                 valueFrom:
                   secretKeyRef:
@@ -93,13 +73,28 @@ spec:
                 memory: 1812M
               limits:
                 memory: 1812M
-
+            probes:
+              liveness:
+                enabled: true
+                port: 8000
+              readiness:
+                enabled: true
+                port: 8000
+              startup:
+                enabled: true
+                port: 8000
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 5
+        extraSelectorLabels:
+          app.kubernetes.io/component: main
+        replicas: 1
     service:
       main:
         ports:
           http:
             port: 8000
-
+        controller: main
     ingress:
       main:
         enabled: true
@@ -113,15 +108,15 @@ spec:
           nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
           external-dns.alpha.kubernetes.io/type: internal
         hosts:
-          - host: &host paperless.ur30.ru
+          - host: paperless.ur30.ru
             paths:
               - path: /
                 service:
-                  name: main
                   port: http
+                  identifier: main
         tls:
           - hosts:
-              - *host
+              - paperless.ur30.ru
             secretName: paperless-tls
     persistence:
       nas:
@@ -129,3 +124,16 @@ spec:
         existingClaim: paperless-nfs
         globalMounts:
           - path: /data/nas
+    global:
+      createDefaultServiceAccount: false
+    defaultPodOptions:
+      automountServiceAccountToken: true
+      enableServiceLinks: true
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment|StatefulSet|DaemonSet
+            patch: |
+              - op: remove
+                path: /spec/selector/matchLabels/app.kubernetes.io~1controller
