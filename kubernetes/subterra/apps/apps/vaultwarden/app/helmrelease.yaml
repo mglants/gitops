@@ -1,80 +1,132 @@
 ---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: vaultwarden
   namespace: apps
 spec:
-  interval: 5m
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: vaultwarden
   timeout: 10m0s
-  chart:
-    spec:
-      # renovate: registryUrl=https://k8s-at-home.com/charts/
-      chart: vaultwarden
-      version: 5.3.2
-      sourceRef:
-        kind: HelmRepository
-        name: k8s-at-home-charts
-        namespace: flux-system
-      interval: 5m
+  upgrade:
+    chartNameChangeStrategy: InPlaceUpdate
   values:
-    env:
-      TEST: TEST
-      DATA_FOLDER: config
-      SMTP_HOST: mail.ur30.ru
-      SMTP_FROM: noreply@glants.xyz
-      SMTP_FROM_NAME: Vaultwarden
-      SMTP_PORT: '465'
-      SMTP_SSL: 'true'
-      SMTP_EXPLICIT_TLS: 'true'
-      SMTP_USERNAME: noreply@glants.xyz
-      SMTP_TIMEOUT: 15
-      SIGNUPS_ALLOWED: 'false'
-      DOMAIN: https://bitwarden.ur30.ru
-      DATABASE_URL:
-        valueFrom:
-          secretKeyRef:
-            name: vaultwarden-pgsql-pguser-vaultwarden
-            key: uri
-    envFrom:
-      - secretRef:
-          name: vaultwarden-secret
-    image:
-      repository: vaultwarden/server
-      pullPolicy: IfNotPresent
-      tag: 1.38.0
+    global:
+      createDefaultServiceAccount: false
+    controllers:
+      vaultwarden:
+        strategy: Recreate
+        containers:
+          vaultwarden:
+            image:
+              repository: vaultwarden/server
+              tag: 1.38.0
+              pullPolicy: IfNotPresent
+            env:
+              DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    key: uri
+                    name: vaultwarden-pgsql-pguser-vaultwarden
+              DATA_FOLDER: config
+              DOMAIN: https://bitwarden.ur30.ru
+              SIGNUPS_ALLOWED: "false"
+              SMTP_EXPLICIT_TLS: "true"
+              SMTP_FROM: noreply@glants.xyz
+              SMTP_FROM_NAME: Vaultwarden
+              SMTP_HOST: mail.ur30.ru
+              SMTP_PORT: "465"
+              SMTP_SSL: "true"
+              SMTP_TIMEOUT: "15"
+              SMTP_USERNAME: noreply@glants.xyz
+              TEST: TEST
+            envFrom:
+              - secretRef:
+                  name: vaultwarden-secret
+            probes:
+              liveness:
+                enabled: true
+                port: 80
+              readiness:
+                enabled: true
+                port: 80
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 5
+                port: 80
+            ports:
+              - containerPort: 80
+                name: http
+                protocol: TCP
+              - containerPort: 3012
+                name: websocket
+                protocol: TCP
+        pod:
+          automountServiceAccountToken: true
+          dnsPolicy: ClusterFirst
+          enableServiceLinks: true
+          annotations:
+            backup.velero.io/backup-volumes: config
+    service:
+      main:
+        controller: vaultwarden
+        ports:
+          http:
+            port: 80
+            protocol: TCP
+            targetPort: http
+          websocket:
+            port: 3012
+            protocol: TCP
+            targetPort: websocket
+    persistence:
+      config:
+        existingClaim: vaultwarden-config-v2
+        globalMounts:
+          - path: /config
     ingress:
       main:
-        enabled: true
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-        ingressClassName: external-nginx
         hosts:
           - host: bitwarden.ur30.ru
             paths:
               - path: /
                 pathType: Prefix
                 service:
+                  identifier: main
                   port: 80
               - path: /notifications/hub/negotiate
                 pathType: Prefix
                 service:
+                  identifier: main
                   port: 80
               - path: /notifications/hub
                 pathType: Prefix
                 service:
+                  identifier: main
                   port: 3012
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-prod
+          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
+        className: external-nginx
         tls:
-          - secretName: ur30ru-crt-secret
-
-            hosts:
+          - hosts:
               - bitwarden.ur30.ru
-    persistence:
-      config:
-        enabled: true
-        existingClaim: vaultwarden-config-v2
-        emptydir:
-          enabled: true
-    podAnnotations:
-      backup.velero.io/backup-volumes: config
+            secretName: ur30ru-crt-secret
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: vaultwarden
+            patch: |
+              - op: replace
+                path: /spec/selector
+                value:
+                  matchLabels:
+                    app.kubernetes.io/instance: vaultwarden
+                    app.kubernetes.io/name: vaultwarden
