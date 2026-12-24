@@ -59,8 +59,8 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/bjw-s-labs/piped-frontend
-              tag: latest@sha256:8ed05c7df0bc8899e54a3952a99b63d55cdc7669d759beeb9370fbb32330468b
+              repository: docker.io/1337kavin/piped-frontend
+              tag: latest@sha256:762a8d18f458a4e74fb581dc01c711e83624142f392132db7f4620fdfddad4f1
             env:
               HTTP_PORT: 8080
               HTTP_WORKERS: 4

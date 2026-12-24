@@ -75,7 +75,6 @@
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
-      separateMinorPatch: false,
     },
     {
       description: "Maker Management Platform",

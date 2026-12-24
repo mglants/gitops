@@ -74,8 +74,8 @@ spec:
         containers:
           app:
             image:
-              repository: gcr.io/zenika-hub/alpine-chrome
-              tag: 124
+              repository: docker.io/zenika/alpine-chrome
+              tag: 124@sha256:eb3378c1ed0079f94db054a5fe1aaa790a254ec0d6bbc67eda052420d86a179d
             command:
               - chromium-browser
             args:
