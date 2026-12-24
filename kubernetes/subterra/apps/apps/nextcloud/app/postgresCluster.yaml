@@ -5,6 +5,7 @@ metadata:
   name: nextcloud-pgsql
   namespace: apps
 spec:
+  paused: true
   postgresVersion: 15
   image: registry.developers.crunchydata.com/crunchydata/crunchy-postgres:ubi9-15.20-2647
   dataSource:
