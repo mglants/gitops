@@ -25,6 +25,8 @@ spec:
       netns: /var/run/netns
     controllers:
       multus:
+        pod:
+          automountServiceAccountToken: true
         containers:
           multus:
             image:
