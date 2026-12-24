@@ -88,14 +88,7 @@ spec:
       database: netbox
       username: netbox
     ingress:
-      enabled: true
-      className: internal-nginx
-      annotations:
-        external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-      hosts:
-        - host: netbox.glants.xyz
-          paths:
-            - /
+      enabled: false
 
     remoteAuth:
       enabled: true
@@ -103,7 +96,7 @@ spec:
       autoCreateUser: true
     extraEnvs:
       - name: SOCIAL_AUTH_OIDC_ENDPOINT
-        value: https://authentik.glants.xyz/application/o/netbox/
+        value: https://authentik.glants.xyz/application/o/netbox
       - name: LOGOUT_REDIRECT_URL
         value: https://authentik.glants.xyz/application/o/netbox/end-session/
       - name: SOCIAL_AUTH_OIDC_KEY
