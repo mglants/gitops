@@ -4,6 +4,7 @@ kind: Kustomization
 namespace: monitoring
 resources:
   - externalsecret.yaml
+  - ocirepository.yaml
   - helmrelease.yaml
   - pvc.yaml
 configMapGenerator:

@@ -5,6 +5,7 @@ namespace: apps
 resources:
   - ./pvc.yaml
   - ./externalsecret.yaml
+  - ocirepository.yaml
   - ./helmrelease.yaml
 labels:
   - pairs:
