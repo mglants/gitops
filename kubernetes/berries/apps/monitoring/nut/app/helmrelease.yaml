@@ -1,120 +1,188 @@
 ---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: nut
   namespace: monitoring
 spec:
-  interval: 5m
-  chart:
-    spec:
-      # renovate: registryUrl=https://k8s-at-home.com/charts/
-      chart: network-ups-tools
-      version: 6.4.2
-      sourceRef:
-        kind: HelmRepository
-        name: k8s-at-home-charts
-        namespace: flux-system
-      interval: 5m
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: nut
+  upgrade:
+    chartNameChangeStrategy: InPlaceUpdate
   values:
-    image:
-      # -- image repository
-      repository: ghcr.io/k8s-at-home/network-ups-tools
-      # -- image tag
-      tag: v2.8.0
-      # -- image pull policy
-      pullPolicy: IfNotPresent
-
-    # -- environment variables.
-    # @default -- See below
-    env:
-      # -- Set the container timezone
-      TZ: Europe/Moscow
-    strategy:
-      type: Recreate
-    # affinity:
-    #   nodeAffinity:
-    #     requiredDuringSchedulingIgnoredDuringExecution:
-    #       nodeSelectorTerms:
-    #         - matchExpressions:
-    #             - {key: feature.node.kubernetes.io/custom-ups, operator: In, values: ['true']}
-    # persistence:
-    #   usb:
-    #     enabled: true
-    #     type: hostPath
-    #     mountPath: /dev/bus/usb/001
-    #     hostPath: /dev/bus/usb/001
-    #     hostPathType: Directory
-    # securityContext:
-    #   privileged: true
-    podAnnotations:
-      configmap.reloader.stakater.com/reload: nut-network-ups-tools-config
-    # -- Configures service settings for the chart.
-    # @default -- See values.yaml
+    global:
+      createDefaultServiceAccount: false
+      nameOverride: network-ups-tools
+      templateEvaluation:
+        excludePaths:
+          - - rawResources
+    controllers:
+      nut:
+        strategy: Recreate
+        containers:
+          nut-network-ups-tools:
+            image:
+              repository: ghcr.io/k8s-at-home/network-ups-tools
+              tag: v2.8.0
+              pullPolicy: IfNotPresent
+            env:
+              TZ: Europe/Moscow
+            probes:
+              liveness:
+                enabled: true
+                port: 3493
+              readiness:
+                enabled: true
+                port: 3493
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 5
+                port: 3493
+            ports:
+              - containerPort: 3493
+                name: server
+                protocol: TCP
+              - containerPort: 9995
+                name: metrics
+                protocol: TCP
+            securityContext:
+              privileged: false
+          exporter:
+            image:
+              repository: hon95/prometheus-nut-exporter
+              tag: 1.2.1
+              pullPolicy: IfNotPresent
+            env:
+              HTTP_PORT: "9995"
+              HTTP_PATH: /metrics
+              RUST_LOG: info
+            ports:
+              - containerPort: 9995
+                name: metrics
+        pod:
+          automountServiceAccountToken: true
+          dnsPolicy: ClusterFirst
+          enableServiceLinks: true
+          annotations:
+            configmap.reloader.stakater.com/reload: nut-network-ups-tools-config
+        forceRename: nut-network-ups-tools
     service:
       main:
+        forceRename: nut-network-ups-tools
+        controller: nut
         ports:
-          http:
-            enabled: false
           server:
-            enabled: true
-            protocol: TCP
             port: 3493
-
-    ingress:
-      # -- Enable and configure ingress settings for the chart under this key.
-      # @default -- See values.yaml
+            protocol: TCP
+            targetPort: server
+      metrics:
+        forceRename: nut-network-ups-tools-metrics
+        controller: nut
+        ports:
+          metrics:
+            port: 9995
+            protocol: TCP
+            targetPort: metrics
+    persistence:
+      nut-config:
+        type: configMap
+        defaultMode: 256
+        name: nut-network-ups-tools-config
+        advancedMounts:
+          nut:
+            nut-network-ups-tools:
+              - path: /etc/nut
+    configMaps:
+      config:
+        forceRename: nut-network-ups-tools-config
+        data:
+          nut.conf: MODE=netserver
+          ups.conf: |-
+            [ups]
+              driver = dummy-ups
+              port = ups@172.16.30.200
+              desc = "Crown CMUOA-300X-1.5K"
+          upsd.conf: LISTEN 0.0.0.0
+          upsd.users: '# Required file, empty by default'
+    rawResources:
+      rules:
+        forceRename: nut-network-ups-tools
+        manifest:
+          apiVersion: monitoring.coreos.com/v1
+          kind: PrometheusRule
+          spec:
+            groups:
+              - name: nut-network-ups-tools
+                rules:
+                  - alert: NutExporterAbsent
+                    annotations:
+                      description: NUT Exporter has disappeared from Prometheus target discovery.
+                      summary: NUT Exporter is down.
+                    expr: |
+                      absent(up{job=~".*nut-network-ups-tools.*"} == 1)
+                    for: 5m
+                    labels:
+                      severity: critical
+                  - alert: UpsStatusUnknown
+                    annotations:
+                      description: UPS {{ $labels.ups }} is reporting a status of unknown.
+                      summary: UPS status unknown.
+                    expr: |
+                      nut_status{job=~".*nut-network-ups-tools.*"} == 0
+                    for: 10s
+                    labels:
+                      severity: critical
+                  - alert: UpsOnBattery
+                    annotations:
+                      description: UPS {{ $labels.ups }} has lost power and is running on battery.
+                      summary: UPS is running on battery.
+                    expr: |
+                      nut_status{job=~".*nut-network-ups-tools.*"} == 2
+                    for: 10s
+                    labels:
+                      severity: critical
+                  - alert: UpsLowBattery
+                    annotations:
+                      description: UPS {{ $labels.ups }} battery is low and the system is getting ready to shutdown.
+                      summary: UPS battery is low.
+                    expr: |
+                      nut_status{job=~".*nut-network-ups-tools.*"} == 3
+                    for: 5s
+                    labels:
+                      severity: critical
+    serviceMonitor:
       main:
-        enabled: false
-
-    config:
-      # -- If set to 'values', the configuration will be read from these values.
-      # Otherwise you have to mount a volume to /etc/nut containing the configuration files.
-      mode: values
-
-      # -- See https://github.com/networkupstools/nut/tree/master/conf for config sample files
-      # @default -- See values.yaml
-      files:
-        nut.conf: |
-          MODE=netserver
-        upsd.conf: |
-          LISTEN 0.0.0.0
-        ups.conf: |
-          [ups]
-            driver = dummy-ups
-            port = ups@172.16.30.200
-            desc = "Crown CMUOA-300X-1.5K"
-    metrics:
-      # -- Enable and configure prometheus-nut-exporter sidecar and Prometheus serviceMonitor.
-      # @default -- See values.yaml
-      enabled: true
-      serviceMonitor:
-        interval: 30s
-        scrapeTimeout: 10s
-        labels: {}
-      # -- Enable and configure Prometheus Rules for the chart under this key.
-      # @default -- See values.yaml
-      prometheusRule:
-        enabled: true
-        labels: {}
-        # -- Configure additionial rules for the chart under this key.
-        # @default -- See prometheusrules.yaml
-        rules: []
-      exporter:
-        image:
-          # -- image repository
-          repository: hon95/prometheus-nut-exporter
-          # -- image tag
-          tag: 1.2.1
-          # -- image pull policy
-          pullPolicy: IfNotPresent
-        resources:
-          limits:
-            cpu: 10m
-            memory: 16Mi
-          requests:
-            cpu: 1m
-            memory: 8Mi
-        env:
-          # -- metrics port
-          HTTP_PORT: 9995
+        forceRename: nut-network-ups-tools
+        service:
+          identifier: metrics
+        endpoints:
+          - interval: 30s
+            params:
+              target:
+                - localhost:3493
+            path: /metrics
+            port: metrics
+            relabelings:
+              - sourceLabels:
+                  - __param_target
+                targetLabel: target
+            scrapeTimeout: 10s
+        jobLabel: nut-network-ups-tools-metrics
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: nut-network-ups-tools
+            patch: |
+              - op: replace
+                path: /spec/selector
+                value:
+                  matchLabels:
+                    app.kubernetes.io/instance: nut
+                    app.kubernetes.io/name: network-ups-tools
