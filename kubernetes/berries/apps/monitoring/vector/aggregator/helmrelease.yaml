@@ -1,29 +1,20 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2beta2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: vector-aggregator
 spec:
-  chart:
-    spec:
-      chart: app-template
-      version: 3.7.3
-      interval: 30m
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
   interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: vector-aggregator
   values:
     controllers:
       vector-aggregator:
         replicas: 1
         strategy: RollingUpdate
-
         annotations:
-          reloader.stakater.com/auto: 'true'
-
+          reloader.stakater.com/auto: "true"
         pod:
           topologySpreadConstraints:
             - maxSkew: 1
@@ -32,8 +23,6 @@ spec:
               labelSelector:
                 matchLabels:
                   app.kubernetes.io/name: vector-aggregator
-
-
         containers:
           vector-aggregator:
             image:
@@ -52,7 +41,8 @@ spec:
                 spec:
                   failureThreshold: 30
                   periodSeconds: 5
-
+        extraSelectorLabels:
+          app.kubernetes.io/component: vector-aggregator
     service:
       app:
         controller: vector-aggregator
@@ -70,7 +60,6 @@ spec:
           syslog-udp:
             port: 6001
             protocol: UDP
-
     persistence:
       config:
         type: configMap
@@ -83,3 +72,15 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /vector-data-dir
+    global:
+      createDefaultServiceAccount: false
+    defaultPodOptions:
+      automountServiceAccountToken: true
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment|StatefulSet|DaemonSet
+            patch: |
+              - op: remove
+                path: /spec/selector/matchLabels/app.kubernetes.io~1controller
