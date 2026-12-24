@@ -1,5 +1,4 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2beta2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -9,28 +8,20 @@ metadata:
   namespace: monitoring
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 3.7.3
-      interval: 30m
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: graphite-exporter
   values:
     controllers:
       graphite-exporter:
         annotations:
-          reloader.stakater.com/auto: 'true'
-
+          reloader.stakater.com/auto: "true"
         pod:
           securityContext:
             runAsUser: 65534
             runAsGroup: 65534
             fsGroup: 65534
             fsGroupChangePolicy: OnRootMismatch
-
         containers:
           app:
             image:
@@ -52,6 +43,8 @@ spec:
               requests:
                 cpu: 5m
                 memory: 50M
+        extraSelectorLabels:
+          app.kubernetes.io/component: graphite-exporter
     service:
       app:
         controller: graphite-exporter
@@ -560,6 +553,7 @@ spec:
                 job: "truenas"
                 instance: "${1}"
                 op: "${2}"
+        forceRename: graphite-exporter-configmap
     serviceMonitor:
       app:
         serviceName: graphite-exporter
@@ -569,7 +563,7 @@ spec:
             path: /metrics
             interval: 1m
             scrapeTimeout: 10s
-
+        jobLabel: graphite-exporter
     persistence:
       config:
         type: configMap
@@ -579,3 +573,15 @@ spec:
             app:
               - path: /config
                 readOnly: true
+    global:
+      createDefaultServiceAccount: false
+    defaultPodOptions:
+      automountServiceAccountToken: true
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment|StatefulSet|DaemonSet
+            patch: |
+              - op: remove
+                path: /spec/selector/matchLabels/app.kubernetes.io~1controller
