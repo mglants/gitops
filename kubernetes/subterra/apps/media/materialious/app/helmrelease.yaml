@@ -20,21 +20,34 @@ spec:
           app:
             securityContext:
               allowPrivilegeEscalation: false
+              runAsNonRoot: true
+              runAsUser: 1000
+              runAsGroup: 1000
+              capabilities:
+                drop: [ALL]
             image:
-              repository: docker.io/wardpearce/materialious
-              tag: latest@sha256:763903ece0369a103ace982d504bdff2087a2be0b3e48dd7047b87553bed8598
+              repository: docker.io/wardpearce/materialious-full
+              tag: latest@sha256:a16943ebe5a02cb5768415e14160c43fa9ad01c627db8f18a5f43d675153a2e9
             env:
-              VITE_DEFAULT_INVIDIOUS_INSTANCE: &url https://youtube.ur30.dev
-              VITE_DEFAULT_COMPANION_INSTANCE: *url
-              VITE_DEFAULT_SETTINGS: '{"proxyVideos":true}'
+              ORIGIN: &url https://youtube.ur30.dev
+              PUBLIC_DEFAULT_INVIDIOUS_INSTANCE: *url
+              PUBLIC_DEFAULT_COMPANION_INSTANCE: *url
+              # Use Materialious playback while Companion cannot validate tokens.
+              PUBLIC_DEFAULT_SETTINGS: '{"backendInUse":"yt","proxyVideos":true,"defaultQuality":"1080"}'
+              # Envoy requires Authentik for every path except the outpost callback.
+              PUBLIC_INTERNAL_AUTH: "false"
+              PUBLIC_REQUIRE_AUTH: "false"
+              PUBLIC_REGISTRATION_ALLOWED: "false"
+              PUBLIC_DOWNLOAD_DISABLED: "true"
+              PUBLIC_DANGEROUS_ALLOW_ANY_PROXY: "false"
             probes: &probes
               readiness:
                 enabled: true
               liveness:
                 enabled: true
             resources:
-              requests: {cpu: 10m, memory: 32Mi}
-              limits: {memory: 256Mi}
+              requests: {cpu: 100m, memory: 256Mi}
+              limits: {memory: 1Gi}
       companion:
         annotations:
           secret.reloader.stakater.com/reload: invidious-companion
@@ -105,6 +118,7 @@ spec:
         ports:
           http:
             port: 80
+            targetPort: 3000
       companion:
         controller: companion
         ports:
@@ -130,7 +144,8 @@ spec:
                 port: http
             timeouts: {request: 0s}
           - matches:
-              - path: {type: PathPrefix, value: /api}
+              - path: {type: PathPrefix, value: /api/v1}
+              - path: {type: PathPrefix, value: /api/manifest}
               - path: {type: PathPrefix, value: /vi}
               - path: {type: PathPrefix, value: /ggpht}
               - path: {type: PathPrefix, value: /sb}
@@ -143,3 +158,4 @@ spec:
           - backendRefs:
               - identifier: frontend
                 port: http
+            timeouts: {request: 0s}
