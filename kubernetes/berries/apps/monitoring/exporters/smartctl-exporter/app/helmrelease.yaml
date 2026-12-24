@@ -85,7 +85,7 @@ spec:
             path: /metrics
             port: http
             scheme: http
-            scrapeTimeout: 10s
+            scrapeTimeout: 30s
         jobLabel: smartctl-exporter
   postRenderers:
     - kustomize:
