@@ -1,5 +1,4 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2beta1.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -7,21 +6,16 @@ metadata:
   namespace: media
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 2.6.0
-      interval: 30m
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
-
+  chartRef:
+    kind: OCIRepository
+    name: qbittorrent
   values:
     defaultPodOptions:
       hostname: qbittorrent
       annotations:
-        setGateway: 'true'
+        setGateway: "true"
+      automountServiceAccountToken: true
+      enableServiceLinks: true
     controllers:
       main:
         pod:
@@ -29,8 +23,7 @@ spec:
             fsGroup: 568
             fsGroupChangePolicy: OnRootMismatch
             supplementalGroups:
-              - 65542 # gladius:external-services
-
+              - 65542
         containers:
           main:
             nameOverride: qbittorrent
@@ -38,8 +31,8 @@ spec:
               repository: ghcr.io/home-operations/qbittorrent
               tag: 5.3.1
             env:
-              UMASK: '022'
-              QBITTORRENT__PORT: &port 8080
+              UMASK: "022"
+              QBITTORRENT__PORT: 8080
             resources:
               requests:
                 cpu: 49m
@@ -49,18 +42,32 @@ spec:
             securityContext:
               runAsUser: 568
               runAsGroup: 568
-
+            probes:
+              liveness:
+                enabled: true
+                port: 8080
+              readiness:
+                enabled: true
+                port: 8080
+              startup:
+                enabled: true
+                port: 8080
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 5
+        extraSelectorLabels:
+          app.kubernetes.io/component: main
     service:
       main:
         ports:
           http:
-            port: *port
+            port: 8080
           bittorrent:
             enabled: true
             port: 57047
             protocol: TCP
             targetPort: 57047
-
+        controller: main
     ingress:
       main:
         enabled: true
@@ -73,9 +80,8 @@ spec:
             paths:
               - path: /
                 service:
-                  name: main
                   port: http
-
+                  identifier: main
     persistence:
       config:
         enabled: true
@@ -90,3 +96,13 @@ spec:
           main:
             main:
               - path: /downloads
+    global:
+      createDefaultServiceAccount: false
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment|StatefulSet|DaemonSet
+            patch: |
+              - op: remove
+                path: /spec/selector/matchLabels/app.kubernetes.io~1controller
