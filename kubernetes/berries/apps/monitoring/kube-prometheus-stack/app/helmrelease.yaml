@@ -10,7 +10,7 @@ spec:
     spec:
       # renovate: registryUrl=https://prometheus-community.github.io/helm-charts
       chart: kube-prometheus-stack
-      version: 88.6.5
+      version: 96.9.5
       sourceRef:
         kind: HelmRepository
         name: prometheus-community-charts
@@ -108,6 +108,11 @@ spec:
         limits:
           memory: 153M
     prometheus:
+      # Use the rotating pod token for control-plane scrapes.
+      serviceAccount:
+        createTokenSecret: false
+      controlPlaneScrapeClass:
+        enabled: true
       ingress:
         enabled: true
         pathType: Prefix
