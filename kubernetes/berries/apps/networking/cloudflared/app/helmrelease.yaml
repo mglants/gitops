@@ -121,11 +121,19 @@ spec:
       createDefaultServiceAccount: false
     defaultPodOptions:
       automountServiceAccountToken: true
+  # Reuse the connected ReplicaSet when outbound tunnel connections are blocked.
   postRenderers:
     - kustomize:
         patches:
           - target:
-              kind: Deployment|StatefulSet|DaemonSet
+              kind: Deployment
             patch: |
               - op: remove
                 path: /spec/selector/matchLabels/app.kubernetes.io~1controller
+              - op: remove
+                path: /spec/template/metadata/labels/app.kubernetes.io~1controller
+          - target:
+              kind: Service
+            patch: |
+              - op: remove
+                path: /spec/selector/app.kubernetes.io~1controller
