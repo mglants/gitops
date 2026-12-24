@@ -113,8 +113,10 @@ spec:
           secretKeyRef:
             name: *secret
             key: OIDC_SECRET
+    httpProxies: {}
     extraConfig:
       - values:
+          CENSUS_REPORTING_ENABLED: false
           SOCIAL_AUTH_PIPELINE:
             - social_core.pipeline.social_auth.social_details
             - social_core.pipeline.social_auth.social_uid
