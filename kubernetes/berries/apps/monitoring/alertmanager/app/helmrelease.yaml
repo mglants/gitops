@@ -1,4 +1,5 @@
 ---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -6,67 +7,100 @@ metadata:
   namespace: monitoring
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: app-template
-      version: 1.5.1
-      interval: 30m
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s-charts
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: alertmanager
+  upgrade:
+    chartNameChangeStrategy: InPlaceUpdate
   values:
-    controller:
-      type: statefulset
-      annotations:
-        reloader.stakater.com/auto: 'true'
-
-    image:
-      repository: quay.io/prometheus/alertmanager
-      tag: main@sha256:84bc0f2ad0b263e6fb966be4843e73b102902c7f0aa615fe9ed9f8ee1effc1fd
-
-    podAnnotations:
-      reloader.stakater.com/auto: 'true'
-
+    global:
+      createDefaultServiceAccount: false
+    controllers:
+      alertmanager:
+        type: statefulset
+        containers:
+          alertmanager:
+            image:
+              repository: quay.io/prometheus/alertmanager
+              tag: main@sha256:84bc0f2ad0b263e6fb966be4843e73b102902c7f0aa615fe9ed9f8ee1effc1fd
+              pullPolicy: IfNotPresent
+            probes:
+              liveness:
+                enabled: true
+                port: 9093
+              readiness:
+                enabled: true
+                port: 9093
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 5
+                port: 9093
+            ports:
+              - containerPort: 9093
+                name: http
+                protocol: TCP
+            resources:
+              limits:
+                memory: 99M
+              requests:
+                cpu: 11m
+                memory: 50M
+        pod:
+          automountServiceAccountToken: true
+          dnsPolicy: ClusterFirst
+          enableServiceLinks: true
+          annotations:
+            reloader.stakater.com/auto: "true"
+        annotations:
+          reloader.stakater.com/auto: "true"
     service:
       main:
+        controller: alertmanager
         ports:
           http:
             port: 9093
-
+            protocol: TCP
+            targetPort: http
+    persistence:
+      config:
+        type: configMap
+        name: alertmanager-configmap
+        globalMounts:
+          - path: /etc/alertmanager
+            readOnly: true
+      secrets:
+        type: secret
+        name: alertmanager-secret
+        globalMounts:
+          - path: /etc/secrets
+            readOnly: true
+      storage:
+        existingClaim: alertmanager-data-v2
+        globalMounts:
+          - path: /alertmanager
     ingress:
       main:
-        enabled: true
-        ingressClassName: internal-nginx
         hosts:
           - host: alertmanager.home
             paths:
               - path: /
                 pathType: Prefix
-
-    persistence:
-      storage:
-        enabled: true
-        existingClaim: alertmanager-data-v2
-        mountPath: /alertmanager
-      config:
-        enabled: true
-        type: configMap
-        name: alertmanager-configmap
-        mountPath: /etc/alertmanager
-        readOnly: true
-      secrets:
-        enabled: true
-        type: secret
-        name: alertmanager-secret
-        mountPath: /etc/secrets
-        readOnly: true
-
-    resources:
-      requests:
-        cpu: 11m
-        memory: 50M
-      limits:
-        memory: 99M
-
-    volumeClaimTemplates: []
+                service:
+                  identifier: main
+                  port: 9093
+        className: internal-nginx
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: StatefulSet
+              name: alertmanager
+            patch: |
+              - op: replace
+                path: /spec/selector
+                value:
+                  matchLabels:
+                    app.kubernetes.io/instance: alertmanager
+                    app.kubernetes.io/name: alertmanager
