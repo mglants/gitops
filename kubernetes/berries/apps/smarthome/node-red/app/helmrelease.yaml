@@ -8,43 +8,119 @@ spec:
   interval: 5m
   chart:
     spec:
-      # renovate: registryUrl=https://k8s-at-home.com/charts/
-      chart: node-red
-      version: 10.3.2
+      chart: app-template
+      version: 5.4.0
       sourceRef:
         kind: HelmRepository
-        name: k8s-at-home-charts
+        name: bjw-s-charts
         namespace: flux-system
       interval: 5m
   values:
-    image:
-      repository: nodered/node-red
-      tag: 5.0.12-minimal
-    env:
-      TZ: Europe/Moscow
-      FLOWS: flows.json
-      NODE_RED_ENABLE_PROJECTS: 'true'
-      NODE_RED_ENABLE_SAFE_MODE: 'false'
+    global:
+      createDefaultServiceAccount: false
+    controllers:
+      main:
+        forceRename: node-red
+        strategy: Recreate
+        containers:
+          node-red:
+            image:
+              repository: nodered/node-red
+              tag: 5.0.12-minimal
+              pullPolicy: IfNotPresent
+            env:
+              FLOWS: flows.json
+              NODE_RED_ENABLE_PROJECTS: "true"
+              NODE_RED_ENABLE_SAFE_MODE: "false"
+              TZ: Europe/Moscow
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  failureThreshold: 3
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  tcpSocket:
+                    port: 1880
+                  timeoutSeconds: 1
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  failureThreshold: 3
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  tcpSocket:
+                    port: 1880
+                  timeoutSeconds: 1
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  failureThreshold: 30
+                  initialDelaySeconds: 0
+                  periodSeconds: 5
+                  tcpSocket:
+                    port: 1880
+                  timeoutSeconds: 1
+            ports:
+              - containerPort: 1880
+                name: http
+                protocol: TCP
+            resources:
+              limits:
+                memory: 500Mi
+              requests:
+                cpu: 25m
+                memory: 350Mi
+        pod:
+          automountServiceAccountToken: true
+          dnsPolicy: ClusterFirst
+          enableServiceLinks: true
+          securityContext:
+            fsGroup: 1000
+            runAsGroup: 1000
+            runAsUser: 1000
+    service:
+      main:
+        forceRename: node-red
+        controller: main
+        ports:
+          http:
+            port: 1880
+            protocol: TCP
+            targetPort: http
+        type: ClusterIP
+    persistence:
+      data:
+        existingClaim: node-red-data-v2
+        globalMounts:
+          - path: /data
     ingress:
       main:
-        enabled: true
-        ingressClassName: internal-nginx
+        forceRename: node-red
         hosts:
           - host: node-red.home
             paths:
               - path: /
                 pathType: Prefix
-    persistence:
-      data:
-        enabled: true
-        existingClaim: node-red-data-v2
-    podSecurityContext:
-      runAsUser: 1000
-      runAsGroup: 1000
-      fsGroup: 1000
-    resources:
-      requests:
-        memory: 350Mi
-        cpu: 25m
-      limits:
-        memory: 500Mi
+                service:
+                  identifier: main
+                  port: 1880
+        className: internal-nginx
+  upgrade:
+    chartNameChangeStrategy: InPlaceUpdate
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: node-red
+            patch: |
+              - op: replace
+                path: /spec/selector
+                value:
+                  matchLabels:
+                    app.kubernetes.io/instance: node-red
+                    app.kubernetes.io/name: node-red
