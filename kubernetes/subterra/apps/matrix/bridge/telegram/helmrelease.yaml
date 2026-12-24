@@ -9,13 +9,17 @@ spec:
   chart:
     spec:
       chart: app-template
-      version: 4.6.2
+      version: 5.4.0
       interval: 30m
       sourceRef:
         kind: HelmRepository
         name: bjw-s-charts
         namespace: flux-system
   values:
+    global:
+      createDefaultServiceAccount: false
+    defaultPodOptions:
+      automountServiceAccountToken: true
     controllers:
       mautrix-telegram:
         type: statefulset

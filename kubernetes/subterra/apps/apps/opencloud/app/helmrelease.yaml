@@ -8,7 +8,7 @@ spec:
   chart:
     spec:
       chart: app-template
-      version: 4.6.2
+      version: 5.4.0
       interval: 30m
       sourceRef:
         kind: HelmRepository
@@ -17,6 +17,10 @@ spec:
   interval: 30m
 
   values:
+    global:
+      createDefaultServiceAccount: false
+    defaultPodOptions:
+      automountServiceAccountToken: true
     controllers:
       opencloud:
         annotations:

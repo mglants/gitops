@@ -10,13 +10,15 @@ spec:
   chart:
     spec:
       chart: app-template
-      version: 4.6.2
+      version: 5.4.0
       interval: 30m
       sourceRef:
         kind: HelmRepository
         name: bjw-s-charts
         namespace: flux-system
   values:
+    global:
+      createDefaultServiceAccount: false
     service:
       main:
         controller: main
@@ -39,6 +41,7 @@ spec:
             port: 21119
 
     defaultPodOptions:
+      automountServiceAccountToken: true
       securityContext:
         runAsUser: 777
         runAsGroup: 777
