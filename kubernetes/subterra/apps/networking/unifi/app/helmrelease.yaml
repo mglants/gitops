@@ -1,100 +1,183 @@
 ---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: unifi
   namespace: networking
 spec:
-  interval: 5m
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: unifi
   timeout: 10m0s
-  chart:
-    spec:
-      # renovate: registryUrl=https://k8s-at-home.com/charts/
-      chart: unifi
-      version: 5.1.2
-      sourceRef:
-        kind: HelmRepository
-        name: k8s-at-home-charts
-        namespace: flux-system
-      interval: 5m
+  upgrade:
+    chartNameChangeStrategy: InPlaceUpdate
   values:
-    image:
-      repository: jacobalberty/unifi
-      tag: v10.0.162
+    global:
+      createDefaultServiceAccount: false
+    controllers:
+      unifi:
+        strategy: Recreate
+        containers:
+          unifi:
+            image:
+              repository: jacobalberty/unifi
+              tag: v10.0.162
+              pullPolicy: IfNotPresent
+            env:
+              JVM_INIT_HEAP_SIZE: null
+              JVM_MAX_HEAP_SIZE: 1024M
+              PORTAL_HTTPS_PORT: "443"
+              RUNAS_UID0: "true"
+              TZ: UTC
+              UNIFI_GID: "999"
+              UNIFI_STDOUT: "true"
+              UNIFI_UID: "999"
+              timezone: Europe/Moscow
+            probes:
+              liveness:
+                enabled: true
+                port: 8443
+              readiness:
+                enabled: true
+                port: 8443
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 5
+                port: 8443
+            ports:
+              - containerPort: 8080
+                name: controller
+                protocol: TCP
+              - containerPort: 10001
+                name: discovery
+                protocol: UDP
+              - containerPort: 8443
+                name: http
+                protocol: TCP
+              - containerPort: 443
+                name: portal-https
+                protocol: TCP
+              - containerPort: 6789
+                name: speedtest
+                protocol: TCP
+              - containerPort: 3478
+                name: stun
+                protocol: UDP
+              - containerPort: 5514
+                name: syslog
+                protocol: UDP
+            resources:
+              limits:
+                memory: 1000Mi
+              requests:
+                cpu: 15m
+                memory: 750Mi
+        pod:
+          automountServiceAccountToken: true
+          dnsPolicy: ClusterFirst
+          enableServiceLinks: true
+          securityContext:
+            fsGroup: 999
+          annotations:
+            setGateway: "true"
+    service:
+      main:
+        controller: unifi
+        ports:
+          controller:
+            port: 8080
+            protocol: TCP
+            targetPort: controller
+          discovery:
+            port: 10001
+            protocol: UDP
+            targetPort: discovery
+          http:
+            port: 8443
+            protocol: TCP
+            targetPort: http
+          portal-https:
+            port: 443
+            protocol: TCP
+            targetPort: portal-https
+          speedtest:
+            port: 6789
+            protocol: TCP
+            targetPort: speedtest
+          stun:
+            port: 3478
+            protocol: UDP
+            targetPort: stun
+          syslog:
+            port: 5514
+            protocol: UDP
+            targetPort: syslog
+        externalTrafficPolicy: Local
+        loadBalancerIP: 192.168.40.7
+        type: LoadBalancer
+        annotations:
+          metallb.universe.tf/allow-shared-ip: unifi
+          traefik.ingress.kubernetes.io/service.serversscheme: https
     persistence:
       data:
-        enabled: true
         existingClaim: unifi-config-v2
-    podAnnotations:
-      setGateway: 'true'
-    env:
-      timezone: Europe/Moscow
-      RUNAS_UID0: 'true'
-      # -- Specify the user ID the application will run as
-      UNIFI_UID: '999'
-      # -- Specify the group ID the application will run as
-      UNIFI_GID: '999'
-      JVM_INIT_HEAP_SIZE:
-      JVM_MAX_HEAP_SIZE: 1024M
-      PORTAL_HTTPS_PORT: '443'
+        globalMounts:
+          - path: /unifi
     ingress:
       main:
-        enabled: true
-        ingressClassName: external-nginx
-        annotations:
-          kubernetes.io/tls-acme: 'true'
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          nginx.ingress.kubernetes.io/backend-protocol: HTTPS
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16, 77.37.244.8/32, 94.141.170.143/32
+        forceRename: unifi
         hosts:
           - host: unific.ur30.ru
             paths:
               - path: /
                 pathType: Prefix
-        tls:
-          - secretName: unific-ur30-ru
-            hosts:
-              - unific.ur30.ru
-      portal:
-        enabled: true
-        ingressClassName: external-nginx
+                service:
+                  identifier: main
+                  port: 8443
         annotations:
-          kubernetes.io/tls-acme: 'true'
           cert-manager.io/cluster-issuer: letsencrypt-prod
+          kubernetes.io/tls-acme: "true"
           nginx.ingress.kubernetes.io/backend-protocol: HTTPS
           nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16, 77.37.244.8/32, 94.141.170.143/32
+        className: external-nginx
+        tls:
+          - hosts:
+              - unific.ur30.ru
+            secretName: unific-ur30-ru
+      portal:
+        forceRename: unifi-portal
         hosts:
           - host: unifiportal.ur30.ru
             paths:
               - path: /
                 pathType: Prefix
                 service:
-                  name: unifi
+                  identifier: main
                   port: 443
-        tls:
-          - secretName: unifiportal-ur30-ru
-            hosts:
-              - unifiportal.ur30.ru
-    service:
-      main:
-        type: LoadBalancer
         annotations:
-          metallb.universe.tf/allow-shared-ip: unifi
-        loadBalancerIP: 192.168.40.7
-        externalTrafficPolicy: Local
-        ports:
-          portal-https:
-            enabled: true
-            port: 443
-          stun:
-            enabled: true
-          syslog:
-            enabled: true
-          discovery:
-            enabled: true
-    resources:
-      requests:
-        memory: 750Mi
-        cpu: 15m
-      limits:
-        memory: 1000Mi
+          cert-manager.io/cluster-issuer: letsencrypt-prod
+          kubernetes.io/tls-acme: "true"
+          nginx.ingress.kubernetes.io/backend-protocol: HTTPS
+          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16, 77.37.244.8/32, 94.141.170.143/32
+        className: external-nginx
+        tls:
+          - hosts:
+              - unifiportal.ur30.ru
+            secretName: unifiportal-ur30-ru
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: unifi
+            patch: |
+              - op: replace
+                path: /spec/selector
+                value:
+                  matchLabels:
+                    app.kubernetes.io/instance: unifi
+                    app.kubernetes.io/name: unifi
