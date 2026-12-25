@@ -29,7 +29,7 @@ spec:
             nameOverride: qbittorrent
             image:
               repository: ghcr.io/home-operations/qbittorrent
-              tag: 5.3.1
+              tag: 5.3.2
             env:
               UMASK: "022"
               QBITTORRENT__PORT: 8080
