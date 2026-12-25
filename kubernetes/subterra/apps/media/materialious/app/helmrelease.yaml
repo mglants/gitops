@@ -30,7 +30,7 @@ spec:
                 drop: [ALL]
             image:
               repository: docker.io/wardpearce/materialious-full
-              tag: latest@sha256:a16943ebe5a02cb5768415e14160c43fa9ad01c627db8f18a5f43d675153a2e9
+              tag: latest@sha256:8e5e033eb02a30279ebbdf8835de3ce53c8986bef62be6bec0e4e68962ddaec6
             env:
               ORIGIN: &url https://youtube.ur30.dev
               PUBLIC_DEFAULT_INVIDIOUS_INSTANCE: *url
