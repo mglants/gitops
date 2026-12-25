@@ -35,8 +35,7 @@ spec:
               ORIGIN: &url https://youtube.ur30.dev
               PUBLIC_DEFAULT_INVIDIOUS_INSTANCE: *url
               PUBLIC_DEFAULT_COMPANION_INSTANCE: *url
-              # Use Materialious playback while Companion cannot validate tokens.
-              PUBLIC_DEFAULT_SETTINGS: '{"backendInUse":"yt","proxyVideos":true,"defaultQuality":"1080"}'
+              PUBLIC_DEFAULT_SETTINGS: '{"backendInUse":"ivg","proxyVideos":true,"defaultQuality":"1080"}'
               # Envoy requires Authentik for every path except the outpost callback.
               PUBLIC_INTERNAL_AUTH: "false"
               PUBLIC_REQUIRE_AUTH: "false"
