@@ -16,6 +16,9 @@ spec:
           type: RuntimeDefault
     controllers:
       frontend:
+        pod:
+          annotations:
+            setGateway: "true"
         containers:
           app:
             securityContext:
