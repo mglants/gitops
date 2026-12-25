@@ -243,6 +243,9 @@ spec:
       sectionName: materialious
   path:
     escapedSlashesAction: KeepUnchanged
+  # Materialious uses __is_base64_encoded to decode binary playback requests.
+  headers:
+    withUnderscoresAction: Allow
   # Listener policies take precedence over the gateway-wide policy in envoy.yaml.
   clientIPDetection:
     xForwardedFor:
