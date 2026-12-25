@@ -12,5 +12,4 @@ resources:
   - ./immich-appearance/ks.yaml
   - ./qbittorrent/ks.yaml
   - ./calibre-web/ks.yaml
-  - ./piped/ks.yaml
   - ./materialious/ks.yaml
