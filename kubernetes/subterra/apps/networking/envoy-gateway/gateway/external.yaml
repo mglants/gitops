@@ -40,6 +40,21 @@ spec:
             name: glants-xyz-tls
           - kind: Secret
             name: shiz-tls
+    # Materialious embeds percent-encoded URLs in its proxy path.
+    - name: materialious
+      hostname: youtube.ur30.dev
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: media
+      tls:
+        certificateRefs:
+          - kind: Secret
+            name: ur30-dev-tls
     # TURN is raw TCP after TLS termination, selected by its SNI hostname.
     - name: turn
       protocol: TLS
@@ -215,3 +230,33 @@ spec:
   usages:
     - digital signature
     - key encipherment
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: materialious
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-external
+      sectionName: materialious
+  path:
+    escapedSlashesAction: KeepUnchanged
+  # Listener policies take precedence over the gateway-wide policy in envoy.yaml.
+  clientIPDetection:
+    xForwardedFor:
+      trustedCIDRs:
+        - 10.244.0.0/16
+  http2:
+    onInvalidMessage: TerminateStream
+  http3: {}
+  tcpKeepalive: {}
+  timeout:
+    http:
+      idleTimeout: 60s
+  tls:
+    minVersion: "1.2"
+    alpnProtocols:
+      - h2
+      - http/1.1

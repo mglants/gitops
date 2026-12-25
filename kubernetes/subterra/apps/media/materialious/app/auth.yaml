@@ -37,7 +37,7 @@ spec:
   parentRefs:
     - name: envoy-external
       namespace: networking
-      sectionName: https
+      sectionName: materialious
   hostnames:
     - youtube.ur30.dev
   rules:
