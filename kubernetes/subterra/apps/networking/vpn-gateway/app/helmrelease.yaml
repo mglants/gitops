@@ -90,7 +90,7 @@ spec:
                   name: vpn-gateway-secret
             image:
               repository: qmcgaw/gluetun
-              tag: v3.41.3
+              tag: v3.41.4
               pullPolicy: Always
       webhook:
         forceRename: vpn-gateway-webhook-server
