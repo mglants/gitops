@@ -68,20 +68,20 @@ spec:
             protocol: TCP
             targetPort: 57047
         controller: main
-    ingress:
+    route:
       main:
-        enabled: true
-        className: external-nginx
         annotations:
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
           external-dns.alpha.kubernetes.io/type: internal
-        hosts:
-          - host: qbittorrent.ur30.ru
-            paths:
-              - path: /
-                service:
-                  port: http
-                  identifier: main
+        hostnames:
+          - qbittorrent.ur30.ru
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: http
     persistence:
       config:
         enabled: true

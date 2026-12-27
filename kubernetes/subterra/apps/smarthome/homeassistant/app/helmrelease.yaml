@@ -109,42 +109,39 @@ spec:
         existingClaim: homeassistant-config-v2
         globalMounts:
           - path: /config
-    ingress:
+    route:
       codeserver:
         forceRename: home-assistant-codeserver
-        hosts:
-          - host: ha-vscode.ur30.ru
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: codeserver
-                  port: 12321
         annotations:
           external-dns.alpha.kubernetes.io/type: internal
-          kubernetes.io/ingress.class: external-nginx
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
-        className: external-nginx
+        hostnames:
+          - ha-vscode.ur30.ru
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: codeserver
+                port: 12321
+            timeouts:
+              request: 0s
       main:
         forceRename: home-assistant
-        hosts:
-          - host: ha.ur30.ru
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 8123
         annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
           external-dns.alpha.kubernetes.io/type: internal
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
-          nginx.org/websocket-services: home-assistant
-        className: external-nginx
-        tls:
-          - hosts:
-              - ha.ur30.ru
-            secretName: homeassistant-tls
+        hostnames:
+          - ha.ur30.ru
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: 8123
+            timeouts:
+              request: 0s
   postRenderers:
     - kustomize:
         patches:

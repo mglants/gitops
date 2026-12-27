@@ -1,0 +1,19 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: emqx-dashboard
+  namespace: smarthome
+  annotations:
+    external-dns.alpha.kubernetes.io/type: internal
+spec:
+  hostnames:
+    - emqx.ur30.ru
+  parentRefs:
+    - name: envoy-internal
+      namespace: networking
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: emqx
+          port: 18083

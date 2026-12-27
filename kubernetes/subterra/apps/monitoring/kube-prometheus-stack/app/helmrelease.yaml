@@ -116,15 +116,18 @@ spec:
         createTokenSecret: false
       controlPlaneScrapeClass:
         enabled: true
-      ingress:
-        enabled: true
-        pathType: Prefix
-        ingressClassName: external-nginx
-        annotations:
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
-          external-dns.alpha.kubernetes.io/type: internal
-        hosts:
-          - prometheus.ur30.ru
+      route:
+        main:
+          enabled: true
+          apiVersion: gateway.networking.k8s.io/v1
+          annotations:
+            external-dns.alpha.kubernetes.io/type: internal
+          hostnames:
+            - prometheus.ur30.ru
+          parentRefs:
+            - name: envoy-internal
+              namespace: networking
+              sectionName: https
       prometheusSpec:
         alertingEndpoints:
           - namespace: monitoring

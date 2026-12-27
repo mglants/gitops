@@ -1,0 +1,25 @@
+---
+# Remove after the Berries tunnel is healthy and LAN caches have left .4.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: home-assistant-compat
+  namespace: smarthome
+  annotations:
+    external-dns.alpha.kubernetes.io/controller: none
+spec:
+  ingressClassName: external-nginx
+  tls:
+    - hosts:
+        - ha.glants.xyz
+  rules:
+    - host: ha.glants.xyz
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: home-assistant
+                port:
+                  number: 8123

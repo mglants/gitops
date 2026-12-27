@@ -57,22 +57,20 @@ spec:
           http:
             port: 8083
         controller: main
-    ingress:
+    route:
       main:
-        enabled: true
-        className: external-nginx
         annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-          nginx.ingress.kubernetes.io/whitelist-source-range: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
           external-dns.alpha.kubernetes.io/type: internal
-        hosts:
-          - host: '{{ .Release.Name }}.ur30.ru'
-            paths:
-              - path: /
-                service:
-                  port: http
-                  identifier: main
+        hostnames:
+          - calibre-web.ur30.ru
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: http
     persistence:
       config:
         enabled: true

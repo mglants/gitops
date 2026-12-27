@@ -89,19 +89,20 @@ spec:
             port: 8080
           metrics:
             port: 9000
-    ingress:
+    route:
       app:
-        className: external-nginx
         annotations:
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
           external-dns.alpha.kubernetes.io/type: internal
-        hosts:
-          - host: zigbee2mqtt.ur30.ru
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
+        hostnames:
+          - zigbee2mqtt.ur30.ru
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
     persistence:
       data:
         existingClaim: zigbee2mqtt-data-v2

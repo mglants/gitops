@@ -55,17 +55,7 @@ spec:
 
     ingress:
       dashboard:
-        enabled: true
-        ingressClassName: external-nginx
-        annotations:
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
-          external-dns.alpha.kubernetes.io/type: internal
-        path: /
-        hosts:
-          - emqx.ur30.ru
-        tls:
-          - hosts:
-              - emqx.ur30.ru
+        enabled: false
     metrics:
       enabled: true
       type: prometheus

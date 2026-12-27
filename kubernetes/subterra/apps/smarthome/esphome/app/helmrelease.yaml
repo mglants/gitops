@@ -60,20 +60,20 @@ spec:
         existingClaim: esphome-config-v2
         globalMounts:
           - path: /config
-    ingress:
+    route:
       main:
-        hosts:
-          - host: esphome.ur30.ru
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 6052
         annotations:
           external-dns.alpha.kubernetes.io/type: internal
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16
-        className: external-nginx
+        hostnames:
+          - esphome.ur30.ru
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: http
   postRenderers:
     - kustomize:
         patches:
