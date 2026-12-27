@@ -80,17 +80,18 @@ spec:
         existingClaim: alertmanager-data-v2
         globalMounts:
           - path: /alertmanager
-    ingress:
+    route:
       main:
-        hosts:
-          - host: alertmanager.home
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 9093
-        className: internal-nginx
+        hostnames:
+          - alertmanager.home
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https-home
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: http
   postRenderers:
     - kustomize:
         patches:

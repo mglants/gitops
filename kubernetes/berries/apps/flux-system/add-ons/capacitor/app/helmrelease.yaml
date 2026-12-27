@@ -47,17 +47,18 @@ spec:
           http:
             enabled: true
             port: 9000
-    ingress:
+    route:
       main:
-        className: internal-nginx
-        enabled: true
-        hosts:
-          - host: capacitor.home
-            paths:
-              - path: /
-                service:
-                  identifier: main
-                  port: 9000
+        hostnames:
+          - capacitor.home
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https-home
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: http
     global:
       createDefaultServiceAccount: false
     defaultPodOptions:

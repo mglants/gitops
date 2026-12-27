@@ -75,17 +75,18 @@ spec:
         existingClaim: node-red-data-v2
         globalMounts:
           - path: /data
-    ingress:
+    route:
       main:
-        hosts:
-          - host: node-red.home
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 1880
-        className: internal-nginx
+        hostnames:
+          - node-red.home
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https-home
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: http
   postRenderers:
     - kustomize:
         patches:

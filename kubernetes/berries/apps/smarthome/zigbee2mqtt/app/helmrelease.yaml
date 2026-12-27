@@ -76,17 +76,18 @@ spec:
         ports:
           http:
             port: 8080
-    ingress:
+    route:
       app:
-        enabled: true
-        className: internal-nginx
-        hosts:
-          - host: zigbee2mqtt.home
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
+        hostnames:
+          - zigbee2mqtt.home
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https-home
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
     persistence:
       config:
         enabled: true

@@ -68,17 +68,18 @@ spec:
         existingClaim: esphome-config-v2
         globalMounts:
           - path: /config
-    ingress:
+    route:
       main:
-        hosts:
-          - host: esphome.home
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 6052
-        className: internal-nginx
+        hostnames:
+          - esphome.home
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https-home
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: http
   postRenderers:
     - kustomize:
         patches:

@@ -59,17 +59,18 @@ spec:
         ports:
           http:
             port: 8888
-    ingress:
+    route:
       app:
-        enabled: true
-        className: internal-nginx
-        hosts:
-          - host: atuin.home
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
+        hostnames:
+          - atuin.home
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https-home
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
     persistence:
       config:
         type: emptyDir
