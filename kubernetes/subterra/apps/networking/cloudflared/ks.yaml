@@ -19,5 +19,4 @@ spec:
   wait: false
   dependsOn:
     - name: cluster-apps-external-secrets-stores
-    - name: external-nginx
     - name: envoy-gateway-gateway

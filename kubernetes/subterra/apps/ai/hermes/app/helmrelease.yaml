@@ -76,16 +76,14 @@ spec:
                     protocol: TCP
                 serverNames:
                   - git.glants.xyz
-          # Split DNS routes Authentik to the ingress-nginx LoadBalancer in Subterra.
+          # Split DNS routes Authentik to the external Envoy LoadBalancer in Subterra.
           - toEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: networking
-                  app.kubernetes.io/component: controller
-                  app.kubernetes.io/instance: external-nginx
-                  app.kubernetes.io/name: ingress-nginx
+                  gateway.envoyproxy.io/owning-gateway-name: envoy-external
             toPorts:
               - ports:
-                  - port: "443"
+                  - port: "10443"
                     protocol: TCP
                 serverNames:
                   - authentik.glants.xyz

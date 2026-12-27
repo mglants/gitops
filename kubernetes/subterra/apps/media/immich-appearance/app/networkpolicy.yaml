@@ -66,7 +66,7 @@ spec:
       ports:
         - {protocol: TCP, port: 8080}
 ---
-# Authentik resolves to Subterra's ingress-nginx service. Only the API
+# Authentik resolves to Subterra's external Envoy service. Only the API
 # performs discovery, code exchange and signing-key retrieval.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -81,12 +81,10 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: networking
-            app.kubernetes.io/component: controller
-            app.kubernetes.io/instance: external-nginx
-            app.kubernetes.io/name: ingress-nginx
+            gateway.envoyproxy.io/owning-gateway-name: envoy-external
       toPorts:
         - ports:
-            - port: "443"
+            - port: "10443"
               protocol: TCP
           serverNames:
             - authentik.glants.xyz
