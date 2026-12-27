@@ -114,37 +114,35 @@ spec:
         existingClaim: homeassistant-config-v2
         globalMounts:
           - path: /config
-    ingress:
+    route:
       codeserver:
         forceRename: home-assistant-codeserver
-        hosts:
-          - host: ha-vscode.home
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: codeserver
-                  port: 12321
-        className: internal-nginx
+        hostnames:
+          - ha-vscode.home
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https-home
+        rules:
+          - backendRefs:
+              - identifier: codeserver
+                port: 12321
+            timeouts:
+              request: 0s
       main:
         forceRename: home-assistant
-        hosts:
-          - host: ha.glants.xyz
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 8123
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress-ext.glants.xyz
-          nginx.org/websocket-services: home-assistant
-        className: external-nginx
-        tls:
-          - hosts:
-              - ha.glants.xyz
-            secretName: ha-glants-crt
+        hostnames:
+          - ha.glants.xyz
+        parentRefs:
+          - name: envoy-external
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: 8123
+            timeouts:
+              request: 0s
   postRenderers:
     - kustomize:
         patches:

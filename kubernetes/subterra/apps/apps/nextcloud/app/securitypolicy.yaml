@@ -1,0 +1,24 @@
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: nextcloud
+  namespace: apps
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: nextcloud
+  authorization:
+    defaultAction: Allow
+    rules:
+      - name: deny-private-paths
+        action: Deny
+        principal:
+          clientCIDRs:
+            - 0.0.0.0/0
+            - "::/0"
+        operation:
+          path:
+            type: RegularExpression
+            value: '^/((build|tests|config|lib|3rdparty|templates|data)(/.*)?|(autotest|occ|issue|indie|db_|console).*)$'
