@@ -6,9 +6,6 @@ metadata:
   namespace: infra
 spec:
   from:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      namespace: networking
     - group: gateway.envoyproxy.io
       kind: SecurityPolicy
       namespace: networking
