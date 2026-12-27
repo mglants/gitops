@@ -483,6 +483,7 @@ spec:
                 key: METRICS_PASS
     route:
       cabinet:
+        forceRename: remnawave
         annotations:
           external-dns.alpha.kubernetes.io/target: ingress-ext.ur30.dev
         parentRefs:
@@ -495,6 +496,52 @@ spec:
           - backendRefs:
               - identifier: cabinet
                 port: 80
+      bot:
+        annotations:
+          external-dns.alpha.kubernetes.io/controller: none
+        parentRefs:
+          - name: envoy-external
+            namespace: networking
+            sectionName: https
+        hostnames:
+          - remnabot.ur30.ru
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /api/v1/telegram
+            backendRefs:
+              - identifier: bot
+                port: telegram
+          - backendRefs:
+              - identifier: bot
+                port: http
+      panel:
+        annotations:
+          external-dns.alpha.kubernetes.io/type: internal
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https
+        hostnames:
+          - remnawave.glants.xyz
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
+      statuspage:
+        annotations:
+          external-dns.alpha.kubernetes.io/type: internal
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https
+        hostnames:
+          - remnastatus.glants.xyz
+        rules:
+          - backendRefs:
+              - identifier: statuspage
+                port: http
     ingress:
       app:
         className: external-nginx
@@ -526,23 +573,6 @@ spec:
               - access.glants.xyz
               - marzban.glants.xyz
               - temposub.glants.xyz
-      panel:
-        className: external-nginx
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12
-        hosts:
-          - host: remnawave.glants.xyz
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - secretName: remnawave-panel-tls
-            hosts:
-              - remnawave.glants.xyz
       bot:
         className: external-nginx
         annotations:
@@ -588,23 +618,6 @@ spec:
           - secretName: remnawave-node-tls
             hosts:
               - runet.ur30.ru
-      statuspage:
-        className: external-nginx
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12
-        hosts:
-          - host: remnastatus.glants.xyz
-            paths:
-              - path: /
-                service:
-                  identifier: statuspage
-                  port: http
-        tls:
-          - secretName: remnawave-statuspage-tls
-            hosts:
-              - remnastatus.glants.xyz
     persistence:
       bot-data:
         enabled: true

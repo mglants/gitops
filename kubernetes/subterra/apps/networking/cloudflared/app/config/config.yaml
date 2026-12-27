@@ -1,5 +1,9 @@
 ---
 ingress:
+  - hostname: remnabot.ur30.ru
+    service: https://envoy-external.networking.svc.cluster.local:443
+    originRequest:
+      originServerName: remnabot.ur30.ru
   - hostname: ur30.ru
     service: https://external-nginx-controller.networking.svc.cluster.local:443
     originRequest:
