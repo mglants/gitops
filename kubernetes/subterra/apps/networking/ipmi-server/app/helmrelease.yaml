@@ -54,17 +54,20 @@ spec:
             port: 5800
           vnc:
             port: 5900
-    ingress:
+    route:
       app:
-        enabled: true
-        className: internal-nginx
-        hosts:
-          - host: ipmi-server.ur30.ru
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
+        annotations:
+          external-dns.alpha.kubernetes.io/type: internal
+        hostnames:
+          - ipmi-server.ur30.ru
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
     global:
       createDefaultServiceAccount: false
     defaultPodOptions:
