@@ -109,19 +109,18 @@ spec:
         sizeLimit: 256Mi
         globalMounts:
           - path: /dev/shm
-    ingress:
+    route:
       main:
-        hosts:
-          - host: frigate.home
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 5000
-        annotations:
-          nginx.ingress.kubernetes.io/whitelist-source-range: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
-        className: internal-nginx
+        hostnames:
+          - frigate.home
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https-home
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: http
   postRenderers:
     - kustomize:
         patches:

@@ -62,14 +62,7 @@ spec:
 
     ingress:
       dashboard:
-        enabled: true
-        ingressClassName: internal-nginx
-        path: /
-        hosts:
-          - emqx.home
-        tls:
-          - hosts:
-              - emqx.home
+        enabled: false
     metrics:
       enabled: true
       type: prometheus

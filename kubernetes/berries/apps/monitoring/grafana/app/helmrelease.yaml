@@ -25,12 +25,16 @@ spec:
     persistence:
       enabled: true
       existingClaim: grafana-data-v2
-    ingress:
-      enabled: true
-      ingressClassName: internal-nginx
-      annotations:
-        nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.214.0/24, 10.13.12.0/24
-      hosts: [grafana.home]
+    route:
+      main:
+        enabled: true
+        apiVersion: gateway.networking.k8s.io/v1
+        hostnames:
+          - grafana.home
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+            sectionName: https-home
     plugins:
       - natel-discrete-panel
       - pr0ps-trackmap-panel
