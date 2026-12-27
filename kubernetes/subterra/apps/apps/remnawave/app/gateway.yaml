@@ -6,11 +6,13 @@ metadata:
   namespace: apps
   annotations:
     external-dns.alpha.kubernetes.io/type: external
-    external-dns.alpha.kubernetes.io/cloudflare-proxied: "true"
 spec:
   endpoints:
     - dnsName: remnabot.ur30.ru
       recordType: CNAME
+      providerSpecific:
+        - name: cloudflare/proxied
+          value: "true"
       targets:
         - ingress-ext.ur30.ru
 ---
