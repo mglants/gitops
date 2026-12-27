@@ -447,6 +447,7 @@ spec:
             port: 2233
           http:
             port: 5443
+            appProtocol: kubernetes.io/h2c
       bot:
         controller: bot
         ports:
@@ -498,7 +499,7 @@ spec:
                 port: 80
       bot:
         annotations:
-          external-dns.alpha.kubernetes.io/controller: none
+          external-dns.alpha.kubernetes.io/type: internal
         parentRefs:
           - name: envoy-external
             namespace: networking
@@ -542,82 +543,42 @@ spec:
           - backendRefs:
               - identifier: statuspage
                 port: http
-    ingress:
-      app:
-        className: external-nginx
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-        hosts:
-          - host: access.glants.xyz
-            paths:
-              - path: /
-                service:
-                  identifier: subscription-page
-                  port: http
-          - host: marzban.glants.xyz
-            paths:
-              - path: /
-                service:
-                  identifier: subscription-page
-                  port: http
-          - host: temposub.glants.xyz
-            paths:
-              - path: /
-                service:
-                  identifier: temporary-subscription
-                  port: http
-        tls:
-          - secretName: remnawave-tls
-            hosts:
-              - access.glants.xyz
-              - marzban.glants.xyz
-              - temposub.glants.xyz
-      bot:
-        className: external-nginx
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress-ext.ur30.ru
-          external-dns.alpha.kubernetes.io/cloudflare-proxied: "true"
-        hosts:
-          - host: remnabot.ur30.ru
-            paths:
-              - path: /api/v1/telegram
-                pathType: Prefix
-                service:
-                  identifier: bot
-                  port: telegram
-              - path: /
-                service:
-                  identifier: bot
-                  port: http
-        tls:
-          - secretName: remnawave-bot-tls
-            hosts:
-              - remnabot.ur30.ru
+      subscription:
+        parentRefs: &publicGateway
+          - name: envoy-external
+            namespace: networking
+            sectionName: https
+        hostnames:
+          - access.glants.xyz
+          - marzban.glants.xyz
+        rules:
+          - backendRefs:
+              - identifier: subscription-page
+                port: http
+      temporary:
+        parentRefs: *publicGateway
+        hostnames:
+          - temposub.glants.xyz
+        rules:
+          - backendRefs:
+              - identifier: temporary-subscription
+                port: http
       node:
-        className: external-nginx
         annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
           external-dns.alpha.kubernetes.io/cloudflare-proxied: "false"
-          nginx.ingress.kubernetes.io/backend-protocol: "GRPC"
-          nginx.ingress.kubernetes.io/ssl-redirect: "true"
-          nginx.ingress.kubernetes.io/proxy-connect-timeout: "30"
-          nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
-          nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
-          nginx.ingress.kubernetes.io/proxy-body-size: "16m"
-        hosts:
-          - host: runet.ur30.ru
-            paths:
-              - path: /blahblah
-                service:
-                  identifier: node
-                  port: http
-        tls:
-          - secretName: remnawave-node-tls
-            hosts:
-              - runet.ur30.ru
+        parentRefs: *publicGateway
+        hostnames:
+          - runet.ur30.ru
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /blahblah
+            backendRefs:
+              - identifier: node
+                port: http
+            timeouts:
+              request: 0s
     persistence:
       bot-data:
         enabled: true
