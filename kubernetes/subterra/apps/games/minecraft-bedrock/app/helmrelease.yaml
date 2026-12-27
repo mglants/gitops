@@ -80,7 +80,7 @@ spec:
   values:
     image:
       repository: itzg/minecraft-bedrock-server
-      tag: 2026.12.2
+      tag: 2026.12.3
     startupProbe:
       enabled: true
     extraEnv:
