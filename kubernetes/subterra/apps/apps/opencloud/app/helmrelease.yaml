@@ -108,24 +108,18 @@ spec:
           http:
             port: 9200
 
-    ingress:
+    route:
       app:
-        className: external-nginx
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-        hosts:
-          - host: files.glants.xyz
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - secretName: opencloud-tls
-            hosts:
-              - files.glants.xyz
-
+        hostnames:
+          - files.glants.xyz
+        parentRefs:
+          - name: envoy-external
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
     persistence:
       data:
         existingClaim: opencloud-data-v2

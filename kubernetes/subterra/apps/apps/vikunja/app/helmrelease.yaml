@@ -66,23 +66,18 @@ spec:
         ports:
           http:
             port: 3456
-    ingress:
+    route:
       app:
-        className: external-nginx
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-        hosts:
-          - host: vikunja.glants.xyz
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - secretName: vikunja-tls
-            hosts:
-              - vikunja.glants.xyz
+        hostnames:
+          - vikunja.glants.xyz
+        parentRefs:
+          - name: envoy-external
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
     persistence:
       data:
         existingClaim: vikunja-data-v2

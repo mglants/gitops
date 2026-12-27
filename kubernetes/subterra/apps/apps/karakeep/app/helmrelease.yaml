@@ -150,23 +150,18 @@ spec:
         ports:
           http:
             port: 7700
-    ingress:
+    route:
       app:
-        className: external-nginx
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-        hosts:
-          - host: karakeep.glants.xyz
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - secretName: karakeep-tls
-            hosts:
-              - karakeep.glants.xyz
+        hostnames:
+          - karakeep.glants.xyz
+        parentRefs:
+          - name: envoy-external
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
     persistence:
       data:
         existingClaim: karakeep-data-v2
