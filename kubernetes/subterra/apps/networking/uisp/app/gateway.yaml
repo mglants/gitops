@@ -1,0 +1,56 @@
+---
+# Public self-signed backend certificate. Refresh when the application reissues it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uisp-backend-ca
+  namespace: networking
+data:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIFAjCCAuqgAwIBAgIUJrcn8vHPHBkldeTPlVyw/f6eyaEwDQYJKoZIhvcNAQEL
+    BQAwFDESMBAGA1UEAwwJbG9jYWxob3N0MB4XDTI2MTIyMjIxMjgzMFoXDTI5MDMy
+    NjIxMjgzMFowFDESMBAGA1UEAwwJbG9jYWxob3N0MIICIjANBgkqhkiG9w0BAQEF
+    AAOCAg8AMIICCgKCAgEAm+h9lh4eGqcZuyCM3weClPMWK5GNVy9F1CPDNRKryMIj
+    mi/zTkX6e3/TUWruszYkk2qlo8gCq9wo4ekxOJyHA2TekZa+rWT2roxDNA2Bfm6j
+    MBpZ7ZspHyaOdpt8Tmi0nQu0oC2nhJGAkzupz8ek64qU6DqVkvkjhQRjhuXxbwLN
+    Bj6Mv8vlNcvwlDpaqyHAAs2gpCnsvTxFc61qKnr2w1rkVoqnneIcpLudTmaDZQWU
+    lGSCiYgBb7HBZKo9nfNepOcwYOuNXFh6sq2bgoErdZIU4PFKxGdP87nhaDsJrfTq
+    VYmw6655c3O+nh3lOzoBaOO5MOOeDQXUWtNwR5/Vu349JFrodhJOhamei/4g6GXq
+    qpQ5Hc4f9vpiUVhV4+oNaFXPn+H32+WcldDzWRcS1FeXtNP96maWxG/jWjT5IV5W
+    zmholbA1ILn4PncH5mTSuTYeCOJDsRpbltCGDMjl2pNrG5LQBN4WCdMyam9TUrl3
+    OrVpHhfPdIvb0KTCQkyjQ97RyQ2ALHrGh8lv9gsinEn6swjN7ArEOVJNXi2Zk4lK
+    BLAmwe9d2VqucYT9/qiP9bLooGc52nkx4NDixNwq8UBFpVyNt3EzETcV+2DalnXH
+    TTXaJRR4P3B0peJmWRGH2DOM5m+eso3IA6Lvb4xAVw6MrSkN3FSym8wtKE1He10C
+    AwEAAaNMMEowFAYDVR0RBA0wC4IJbG9jYWxob3N0MBMGA1UdJQQMMAoGCCsGAQUF
+    BwMBMB0GA1UdDgQWBBTL+EHOaUXxVjr1U3EqryabSfIupDANBgkqhkiG9w0BAQsF
+    AAOCAgEAji5+xmpSoqcSfFcsMjl36IZtq3v92iSttzXYGINM753UZ1wy/3TlG33N
+    RcBkRpLfyikSW0uNZ+1QRWsCDWijtd8HA/Imv2BrthU90Z3sg8GI3JrHgBsi2yGJ
+    nfkcoAghTPRoNhwFqZxBgOOWiKEM0S8jogw0rOtU0APeLqoKls0EUKbQIXqT5/Qw
+    0Hy1EXwB0VE3MFGxZI5iIGHRCGD9wHIkRvTQAUZInibb1d+MocAhcBSWY+J5zIj5
+    8F3IK468YNhFV2LMndl/0CyNP5RDO+g1TZ4NDS6mcATVVHn9SvYX/HHvw0z/VYs+
+    6pqXNRF/+j2WNUfpg5K5e3575FUcS0eQtD2sX96mlsGwCpvvCswG6+xH7OofOMqL
+    9/blee78YwnwKqpTHnewk6A6sV9dHSi4lEVNBLmIE3EJMU2RYxo4qY91oYK+F5Jg
+    U/HBsHdOXeHICJzQjgWzK9vBynak0Erpjf6Qb6jeZzOiB3nLnzNcHVDEUH8+iRAZ
+    z9+TfdzXNnSnr8XbdcA/4TMCspNZ9WjLwZ9Xz/FM71ze8dk49xjbmFoyWnwfz9Pw
+    bbwYpi3t9kRILfrsgVn2+Epx+CuwN19rA73rK64ppWPPYjGvn/7kfCQ+kPbvSnMI
+    hZbax0PrLTiHY+WtXNUaARFnsxO3wW9dOl5oGyLM9rtCjN8Fgmg=
+    -----END CERTIFICATE-----
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: uisp
+  namespace: networking
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: uisp
+      sectionName: https
+  validation:
+    hostname: localhost
+    caCertificateRefs:
+      - group: ""
+        kind: ConfigMap
+        name: uisp-backend-ca

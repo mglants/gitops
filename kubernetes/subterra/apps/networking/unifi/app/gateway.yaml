@@ -1,0 +1,90 @@
+---
+# Public self-signed backend certificate. Refresh when the application reissues it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: unifi-backend-ca
+  namespace: networking
+data:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIDfTCCAmWgAwIBAgIEabqXVTANBgkqhkiG9w0BAQsFADBrMQswCQYDVQQGEwJV
+    UzERMA8GA1UECAwITmV3IFlvcmsxETAPBgNVBAcMCE5ldyBZb3JrMRYwFAYDVQQK
+    DA1VYmlxdWl0aSBJbmMuMQ4wDAYDVQQLDAVVbmlGaTEOMAwGA1UEAwwFVW5pRmkw
+    HhcNMjYwMzE4MTIxNTE3WhcNMjgwNjIwMTIxNTE3WjBrMQswCQYDVQQGEwJVUzER
+    MA8GA1UECAwITmV3IFlvcmsxETAPBgNVBAcMCE5ldyBZb3JrMRYwFAYDVQQKDA1V
+    YmlxdWl0aSBJbmMuMQ4wDAYDVQQLDAVVbmlGaTEOMAwGA1UEAwwFVW5pRmkwggEi
+    MA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDPrf5U+YDjBLIh7Xb+M+BK+F2F
+    smeNxcKV9mBCbHHzXrikt/xcADc/GcNQx3Rr4MqjAzf9Hx3oza0m1CrNkV8nSAEx
+    L5HWll2ctpkJpZPSN630IQDARN/SxpBpgl8R2iPKWaEMA/WoUgH5+ZnZCf101G6F
+    1MlJT0h3Ux/EwDnzoOXpTw2fKlZxP6Gr/38hWYmRIwoMp+3Lvmg59LDISvs4oOe5
+    lXXh875c+OXBkTga4Inc8Pba/GWNXrI1SjKuk3aQfv+t34nybuDqa0NdS7TyZMvG
+    HZzoHpe91Ha7/UN9E31v/zDqSLUtBYfb2oH0rMHEKSzwPbmvlG8vsuuwTc0tAgMB
+    AAGjKTAnMBAGA1UdEQQJMAeCBVVuaUZpMBMGA1UdJQQMMAoGCCsGAQUFBwMBMA0G
+    CSqGSIb3DQEBCwUAA4IBAQBsMSYgKT+rgUr+hLYFXQuNCeEzEDlFVegsNjAUXOlD
+    Tbjy2DKQE5VjCjq4j23JUvDXZJZCGudZ4SOg64Iy1VGX//4bBvJ159r4Fgl1Duks
+    Is/3WfWVI/Sy1+bMLgs4aVunfIXuXkzz7d5vpDPLxsBHoHqSojQZV8qsRapki6xr
+    HKwllSGxHeco4rqoEVTlz67Fw7dEI8DUMLWyuPMXLwc/5qVdxWuoHy2uspGYWC+i
+    sypfospOGr3bBpVd/QV4wpjXG68DDlWaoGcg0taL3ImZLX93dxSKP1R1S/fTxyVy
+    59oT+0CE++sSlg80h8P+huccBQvKFAH3I+Hi06+8wIhi
+    -----END CERTIFICATE-----
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: unifi
+  namespace: networking
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: unifi
+      sectionName: http
+  validation:
+    hostname: unifi
+    caCertificateRefs:
+      - group: ""
+        kind: ConfigMap
+        name: unifi-backend-ca
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: unifi-portal
+  namespace: networking
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: unifi
+      sectionName: portal-https
+  validation:
+    hostname: unifi
+    caCertificateRefs:
+      - group: ""
+        kind: ConfigMap
+        name: unifi-backend-ca
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: unifi
+  namespace: networking
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: unifi
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: unifi-portal
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: allowed-networks
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 192.168.0.0/16
+            - 77.37.244.8/32
+            - 94.141.170.143/32

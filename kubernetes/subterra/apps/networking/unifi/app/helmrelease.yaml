@@ -127,47 +127,35 @@ spec:
         existingClaim: unifi-config-v2
         globalMounts:
           - path: /unifi
-    ingress:
+    route:
       main:
         forceRename: unifi
-        hosts:
-          - host: unific.ur30.ru
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 8443
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          kubernetes.io/tls-acme: "true"
-          nginx.ingress.kubernetes.io/backend-protocol: HTTPS
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16, 77.37.244.8/32, 94.141.170.143/32
-        className: external-nginx
-        tls:
-          - hosts:
-              - unific.ur30.ru
-            secretName: unific-ur30-ru
+        hostnames:
+          - unific.ur30.ru
+        parentRefs:
+          - name: envoy-external
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: 8443
+            timeouts:
+              request: 0s
       portal:
         forceRename: unifi-portal
-        hosts:
-          - host: unifiportal.ur30.ru
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 443
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          kubernetes.io/tls-acme: "true"
-          nginx.ingress.kubernetes.io/backend-protocol: HTTPS
-          nginx.ingress.kubernetes.io/whitelist-source-range: 192.168.0.0/16, 77.37.244.8/32, 94.141.170.143/32
-        className: external-nginx
-        tls:
-          - hosts:
-              - unifiportal.ur30.ru
-            secretName: unifiportal-ur30-ru
+        hostnames:
+          - unifiportal.ur30.ru
+        parentRefs:
+          - name: envoy-external
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: main
+                port: 443
+            timeouts:
+              request: 0s
   postRenderers:
     - kustomize:
         patches:
