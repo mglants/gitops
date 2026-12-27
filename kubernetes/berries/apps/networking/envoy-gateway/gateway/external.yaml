@@ -10,7 +10,7 @@ spec:
   gatewayClassName: envoy
   infrastructure:
     annotations:
-      external-dns.alpha.kubernetes.io/hostname: ingress-ext-berries.glants.xyz
+      external-dns.alpha.kubernetes.io/hostname: ingress-ext-berries.glants.xyz,ingress-ext.glants.xyz
       external-dns.alpha.kubernetes.io/type: internal
       lbipam.cilium.io/ips: 172.16.32.6
   listeners:
