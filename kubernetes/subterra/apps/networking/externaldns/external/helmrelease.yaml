@@ -36,7 +36,6 @@ spec:
       - --annotation-prefix=external-dns.alpha.kubernetes.io/
       - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
       - --crd-source-kind=DNSEndpoint
-      - --ingress-class=external-nginx
 
     podAnnotations:
       secret.reloader.stakater.com/reload: externaldns-external-secrets
@@ -56,7 +55,6 @@ spec:
 
     sources:
       - gateway-httproute
-      - ingress
       - crd
       - service
     txtOwnerId: default

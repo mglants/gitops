@@ -89,7 +89,6 @@ spec:
         type: LoadBalancer
         externalTrafficPolicy: Local
         annotations:
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
           io.cilium/lb-ipam-ips: 192.168.40.19
         ports:
           serverquery:

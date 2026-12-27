@@ -92,7 +92,7 @@ spec:
         custom.config.php: |-
           <?php
           $CONFIG = array (
-            'trusted_proxies'   => ['external-nginx-controller.networking.svc.cluster.local'],
+            'trusted_proxies'   => ['envoy-external.networking.svc.cluster.local'],
             'trusted_domains' =>
             array (
                 0 => 'cloud.glants.xyz',

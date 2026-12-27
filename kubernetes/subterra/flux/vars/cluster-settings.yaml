@@ -6,5 +6,5 @@ metadata:
   namespace: flux-system
 data:
   CLUSTER_NAME: subterra
-  LB_INGRESS: 192.168.40.1
-  DNS_INGRESS: ingress.ur30.ru
+  LB_INGRESS: 192.168.40.2
+  DNS_INGRESS: ingress-ext.ur30.dev

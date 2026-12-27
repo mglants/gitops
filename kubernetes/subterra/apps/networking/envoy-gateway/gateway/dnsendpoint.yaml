@@ -11,3 +11,19 @@ spec:
       recordType: A
       targets:
         - 193.41.79.236
+---
+# Keep old LAN aliases pointing to the matching Envoy listeners.
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: envoy-lan-aliases
+  annotations:
+    external-dns.alpha.kubernetes.io/type: internal
+spec:
+  endpoints:
+    - dnsName: ingress.ur30.ru
+      recordType: A
+      targets: [192.168.40.2]
+    - dnsName: ingress-int.ur30.ru
+      recordType: A
+      targets: [192.168.40.3]

@@ -56,7 +56,6 @@ spec:
 
     sources:
       - gateway-httproute
-      - ingress
       - service
       - crd
     txtOwnerId: default
