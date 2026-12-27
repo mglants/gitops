@@ -71,17 +71,16 @@ spec:
         - name: PROMETHEUS_MULTIPROC_DIR
           value: /tmp/authentik_prometheus_tmp
       ingress:
-        enabled: true
-        ingressClassName: external-nginx
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-        hosts:
-          - authentik.glants.xyz
-        tls:
-          - secretName: authentik-tls
-            hosts:
-              - authentik.glants.xyz
+        enabled: false
+      route:
+        main:
+          enabled: true
+          hostnames:
+            - authentik.glants.xyz
+          parentRefs:
+            - name: envoy-external
+              namespace: networking
+              sectionName: https
     worker:
       replicas: 1
 

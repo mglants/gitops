@@ -51,14 +51,15 @@ spec:
     service:
       type: ClusterIP
     ingress:
+      enabled: false
+    httpRoute:
       enabled: true
-      ingressClassName: external-nginx
-      annotations:
-        cert-manager.io/cluster-issuer: letsencrypt-prod
-        external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-      hostname: dachia.ur30.ru
-      tls: true
-
+      hostnames:
+        - dachia.ur30.ru
+      parentRefs:
+        - name: envoy-external
+          namespace: networking
+          sectionName: https
     persistence:
       enabled: true
       existingClaim: wp-dachia-wp-v2

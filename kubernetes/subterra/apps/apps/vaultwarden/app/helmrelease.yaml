@@ -89,34 +89,34 @@ spec:
         existingClaim: vaultwarden-config-v2
         globalMounts:
           - path: /config
-    ingress:
+    route:
       main:
-        hosts:
-          - host: bitwarden.ur30.ru
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 80
-              - path: /notifications/hub/negotiate
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 80
-              - path: /notifications/hub
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: 3012
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-prod
-          external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-        className: external-nginx
-        tls:
-          - hosts:
-              - bitwarden.ur30.ru
-            secretName: ur30ru-crt-secret
+        hostnames:
+          - bitwarden.ur30.ru
+        parentRefs:
+          - name: envoy-external
+            namespace: networking
+            sectionName: https
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /notifications/hub/negotiate
+            backendRefs:
+              - identifier: main
+                port: 80
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /notifications/hub
+            backendRefs:
+              - identifier: main
+                port: 3012
+            timeouts:
+              request: 0s
+          - backendRefs:
+              - identifier: main
+                port: 80
   postRenderers:
     - kustomize:
         patches:

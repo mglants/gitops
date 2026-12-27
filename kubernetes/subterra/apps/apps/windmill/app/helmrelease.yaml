@@ -29,16 +29,13 @@ spec:
         - name: default
           replicas: 1
     ingress:
-      # -- enable/disable included ingress resource
+      enabled: false
+    httproute:
       enabled: true
-      className: "external-nginx"
-      annotations:
-        external-dns.alpha.kubernetes.io/target: ingress.ur30.ru
-        cert-manager.io/cluster-issuer: letsencrypt-prod
-      tls:
-        - hosts:
-            - windmill.glants.xyz
-          secretName: windmill-crt
+      parentRefs:
+        - name: envoy-external
+          namespace: networking
+          sectionName: https
     postgresql:
       # -- enabled included Postgres container for demo purposes only using bitnami
       enabled: false
