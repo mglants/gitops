@@ -58,6 +58,11 @@ spec:
                 # New protobuf definitions removed this decal event and network protocol getter.
                 sed -i '/OnCMsgClearDecalsForSkeletonInstanceEvent/,+2d' callbacks_all.go
                 sed -i '/= m.GetNetworkProtocol()/d' parser.go manta_wrapper.go
+                # Hero IDs are signed in current demos. Bound snapshot retries even
+                # before heroes spawn, and honor the MCP's metadata-only request.
+                sed -i '/m_nSelectedHeroID/s/GetUint32/GetInt32/g' entity_parser.go
+                sed -i '/if shouldCapture {/a\            state.lastCaptureTick = currentTick' parser.go
+                sed -i 's/msgConfig.Filter, msgConfig.MaxMessages/"CDOTAMatchMetadataFile", msgConfig.MaxMessages/' parser.go
                 go build -mod=mod -buildmode=c-shared -o /deps/python_manta/libmanta_wrapper.so .
             env:
               HOME: /tmp
@@ -80,20 +85,24 @@ spec:
                 """Compatibility entrypoint for mcp-replay-dota2 1.2.0."""
 
                 import asyncio
+                from concurrent.futures import ThreadPoolExecutor
                 import zstandard
                 from dota_match_mcp_server import mcp
                 from src.services.replay.replay_service import ReplayService
 
-                # Concurrent cold requests can overwrite the same demo and exceed
-                # the memory budget. Upstream retries re-enter this method.
+                # Keep the HTTP loop responsive during synchronous parsing. One
+                # worker bounds memory and avoids races on the same demo, even
+                # when the caller disconnects. Retries run on the same worker.
                 load = ReplayService.get_parsed_data
-                serial = asyncio.Lock()
+                worker = ThreadPoolExecutor(max_workers=1)
 
                 async def load_one(self, match_id, progress=None, _retry_count=0):
                     if _retry_count:
                         return await load(self, match_id, progress, _retry_count)
-                    async with serial:
-                        return await load(self, match_id, progress)
+                    loop = asyncio.get_running_loop()
+                    return await loop.run_in_executor(
+                        worker, lambda: asyncio.run(load(self, match_id, None))
+                    )
 
                 ReplayService.get_parsed_data = load_one
                 original_extract = ReplayService._extract_bz2
