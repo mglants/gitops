@@ -33,7 +33,7 @@ spec:
           home-assistant:
             image:
               repository: ghcr.io/home-assistant/home-assistant
-              tag: 2026.12.3
+              tag: 2026.12.4
               pullPolicy: IfNotPresent
             env:
               SECRET_RECORDER_DB_URL:
