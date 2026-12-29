@@ -16,7 +16,7 @@ Linux amd64. Cold starts require PyPI, GitHub and the Go module proxy.
 ## Permissions and storage
 
 - Cilium allows DNS and public TCP 443 and 80. Valve supplies some replay URLs over HTTP. Only Agent Gateway can reach the parser.
-- The parser runs as UID 1000 with a read-only root filesystem and no Kubernetes API token. The parsed cache uses an 8 GiB PVC. The upstream default is 5 GiB with a seven-day expiry. The parser removes raw demos after parsing.
+- The parser runs as UID 1000 with a read-only root filesystem and no Kubernetes API token. The parsed cache uses an 8 GiB PVC. The upstream default is 5 GiB with a seven-day expiry. The parser retains up to 1 GiB of raw demos in scratch storage, evicting the oldest first. Snapshot queries retrieve an evicted demo again if Valve still hosts it. Each snapshot is checked against the requested game clock within half a second.
 - The gateway key is shared by Hermes. Standalone download and delete tools are removed at the server. The friends-party Telegram profile allows 15 replay analysis tools. No chat shell or filesystem access is needed.
 
 ## Acceptance checks

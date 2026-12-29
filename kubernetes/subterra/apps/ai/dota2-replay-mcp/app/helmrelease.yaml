@@ -85,9 +85,10 @@ spec:
                 """Compatibility entrypoint for mcp-replay-dota2 1.2.0."""
 
                 import asyncio
+                import os
                 from concurrent.futures import ThreadPoolExecutor
                 import zstandard
-                from dota_match_mcp_server import mcp
+                from dota_match_mcp_server import mcp, _replay_service, _seek_service
                 from src.services.replay.replay_service import ReplayService
 
                 # Keep the HTTP loop responsive during synchronous parsing. One
@@ -128,19 +129,62 @@ spec:
                             temp.unlink(missing_ok=True)
 
 
-                original_parse = ReplayService._parse_replay
+                original_download = ReplayService._download_replay
+
+                # Raw .dem files are only needed for seeking. Keep the most recently
+                # downloaded or queried demos within 1 GiB of the 4 GiB scratch volume.
+                def retain(path):
+                    os.utime(path, None)
+                    demos = sorted(path.parent.glob("*.dem"), key=lambda p: p.stat().st_mtime_ns)
+                    used = sum(d.stat().st_size for d in demos)
+                    for demo in demos:
+                        if used <= 1024**3:
+                            break
+                        used -= demo.stat().st_size
+                        demo.unlink()
 
 
-                def parse(self, match_id, replay_path, progress):
-                    # Parsed data has a bounded disk cache. Raw demos have no upstream expiry.
-                    try:
-                        return original_parse(self, match_id, replay_path, progress)
-                    finally:
-                        replay_path.unlink(missing_ok=True)
+                async def download(self, match_id, progress=None, wait_timeout=180):
+                    path = await original_download(self, match_id, progress, wait_timeout)
+                    if path:
+                        retain(path)
+                    return path
 
 
+                def snapshot(match_id, seconds):
+                    # The parsed PVC can outlive the demo. Recover only the demo on a miss.
+                    path = asyncio.run(_replay_service.download_only(match_id))
+                    retain(path)
+                    # Manta takes demo ticks but reports game seconds relative to the horn.
+                    # Measure the per-match offset after the draft, then verify the result.
+                    seek = _seek_service.get_snapshot_at_tick
+                    sample = seek(str(path), 600 * 30)
+                    if not sample or sample.game_time >= 600:
+                        raise ValueError("Cannot establish the game clock")
+                    tick = sample.tick + round((seconds - sample.game_time) * 30)
+                    result = seek(str(path), tick)
+                    if not result or abs(result.game_time - seconds) > 0.5 or not result.heroes:
+                        raise ValueError("No verified hero snapshot at requested time")
+                    return dict(success=True, match_id=match_id, tick=result.tick,
+                                game_time=result.game_time, game_time_str=result.game_time_str,
+                                heroes=[{k: getattr(hero, k) for k in (
+                                    "hero", "team", "player_id", "x", "y", "health", "max_health",
+                                    "mana", "max_mana", "level", "alive")} for hero in result.heroes])
+
+
+                ReplayService._download_replay = download
                 ReplayService._extract_bz2 = extract
-                ReplayService._parse_replay = parse
+                mcp.remove_tool("get_snapshot_at_time")
+
+
+                @mcp.tool()
+                async def get_snapshot_at_time(match_id: int, game_time: float) -> dict:
+                    """Get hero positions and health at game seconds from the horn."""
+                    if match_id <= 0 or not 0 <= game_time <= 86400:
+                        raise ValueError("Invalid match ID or game time")
+                    return await asyncio.get_running_loop().run_in_executor(worker, snapshot, match_id, game_time)
+
+
                 mcp.remove_tool("delete_replay")
                 mcp.remove_tool("download_replay")
                 mcp.run(transport="http", host="0.0.0.0", port=3000, path="/mcp", stateless_http=True)
