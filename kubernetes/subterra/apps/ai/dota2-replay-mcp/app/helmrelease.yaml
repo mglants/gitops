@@ -1,0 +1,189 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: dota2-replay-mcp
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: dota2-replay-mcp
+  interval: 30m
+  values:
+    controllers:
+      dota2-replay-mcp:
+        strategy: Recreate
+        pod:
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+        initContainers:
+          codec:
+            image: &image
+              repository: docker.io/dbcjuanma/mcp_replay_dota2
+              tag: 1.2.0@sha256:6ff86d644c7ad8221be5962bedb855b9560c4c8c26c0556860ea79b0fcb88c84
+            command: ["/bin/sh", "-ec"]
+            args:
+              - |
+                cat > /tmp/requirements.txt <<'EOF'
+                zstandard==0.25.0 --hash=sha256:5a56ba0db2d244117ed744dfa8f6f5b366e14148e00de44723413b2f3938a902
+                python-manta==1.4.7.6 --hash=sha256:7bd6c7bf3cb87b98e43bdc5261bb9efc3d0b2aace3f71b99cce863a5dcb9ba57
+                EOF
+                /usr/local/bin/python -m pip install --no-cache-dir --disable-pip-version-check \
+                  --only-binary=:all: --no-deps --require-hashes -r /tmp/requirements.txt --target /deps
+            securityContext: &restricted
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+          manta:
+            image:
+              repository: docker.io/library/golang
+              tag: 1.25-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437
+            command: ["/bin/sh", "-ec"]
+            args:
+              - |
+                set -eu
+                cd /tmp
+                rev=7fea1615797c01798b674fb182103a3f23202b52
+                curl -fsSL --retry 3 "https://codeload.github.com/DeepBlueCoding/python-manta/tar.gz/$rev" -o wrapper.tar.gz
+                echo 'fd0aa59a905df2c0548c501d03b0ac4312253246fd5cbbfd26084de79e2948a2  wrapper.tar.gz' | sha256sum -c -
+                tar -xzf wrapper.tar.gz "python-manta-$rev/go_wrapper"
+                cd "python-manta-$rev/go_wrapper"
+                go mod edit -dropreplace github.com/dotabuff/manta -require github.com/dotabuff/manta@v1.5.2
+                # New protobuf definitions removed this decal event and network protocol getter.
+                sed -i '/OnCMsgClearDecalsForSkeletonInstanceEvent/,+2d' callbacks_all.go
+                sed -i '/= m.GetNetworkProtocol()/d' parser.go manta_wrapper.go
+                go build -mod=mod -buildmode=c-shared -o /deps/python_manta/libmanta_wrapper.so .
+            env:
+              HOME: /tmp
+              GOPATH: /tmp/go
+              GOMAXPROCS: "2"
+            securityContext: *restricted
+            resources:
+              requests:
+                cpu: 250m
+                memory: 512Mi
+              limits:
+                cpu: "2"
+                memory: 2Gi
+        containers:
+          app:
+            image: *image
+            command: ["python", "-c"]
+            args:
+              - |
+                """Compatibility entrypoint for mcp-replay-dota2 1.2.0."""
+
+                import asyncio
+                import zstandard
+                from dota_match_mcp_server import mcp
+                from src.services.replay.replay_service import ReplayService
+
+                # Concurrent cold requests can overwrite the same demo and exceed
+                # the memory budget. Upstream retries re-enter this method.
+                load = ReplayService.get_parsed_data
+                serial = asyncio.Lock()
+
+                async def load_one(self, match_id, progress=None, _retry_count=0):
+                    if _retry_count:
+                        return await load(self, match_id, progress, _retry_count)
+                    async with serial:
+                        return await load(self, match_id, progress)
+
+                ReplayService.get_parsed_data = load_one
+                original_extract = ReplayService._extract_bz2
+
+
+                def extract(self, bz2_file, output_file):
+                    # Valve can send a Zstandard frame even when replay_url ends in .dem.bz2.
+                    with bz2_file.open("rb") as source:
+                        if source.read(4) != zstandard.FRAME_HEADER:
+                            return original_extract(self, bz2_file, output_file)
+                        source.seek(0)
+                        temp = output_file.with_suffix(".partial")
+                        try:
+                            with zstandard.ZstdDecompressor(max_window_size=32 * 1024**2).stream_reader(source) as reader:
+                                with temp.open("wb") as target:
+                                    while chunk := reader.read(1024 * 1024):
+                                        if target.tell() + len(chunk) > 1024**3:
+                                            raise ValueError("Replay exceeded 1 GiB")
+                                        target.write(chunk)
+                            temp.replace(output_file)
+                            return output_file
+                        finally:
+                            temp.unlink(missing_ok=True)
+
+
+                original_parse = ReplayService._parse_replay
+
+
+                def parse(self, match_id, replay_path, progress):
+                    # Parsed data has a bounded disk cache. Raw demos have no upstream expiry.
+                    try:
+                        return original_parse(self, match_id, replay_path, progress)
+                    finally:
+                        replay_path.unlink(missing_ok=True)
+
+
+                ReplayService._extract_bz2 = extract
+                ReplayService._parse_replay = parse
+                mcp.remove_tool("delete_replay")
+                mcp.remove_tool("download_replay")
+                mcp.run(transport="http", host="0.0.0.0", port=3000, path="/mcp", stateless_http=True)
+            env:
+              HOME: /data
+              PYTHONPATH: /app:/deps
+              DOTA_REPLAY_CACHE: /tmp/replays
+              PYTHONDONTWRITEBYTECODE: "1"
+            securityContext: *restricted
+            resources:
+              requests:
+                cpu: 250m
+                memory: 512Mi
+              limits:
+                cpu: "2"
+                memory: 4Gi
+            probes:
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 3000
+    service:
+      app:
+        controller: dota2-replay-mcp
+        ports:
+          http:
+            port: 3000
+    persistence:
+      parsed:
+        type: persistentVolumeClaim
+        storageClass: truenas-iscsi
+        accessMode: ReadWriteOnce
+        size: 8Gi
+        advancedMounts:
+          dota2-replay-mcp:
+            app:
+              - path: /data
+      tmp:
+        type: emptyDir
+        sizeLimit: 4Gi
+        globalMounts:
+          - path: /tmp
+      deps:
+        type: emptyDir
+        advancedMounts:
+          dota2-replay-mcp:
+            codec:
+              - path: /deps
+            manta:
+              - path: /deps
+            app:
+              - path: /deps
+                readOnly: true

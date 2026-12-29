@@ -82,6 +82,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
             app.kubernetes.io/name: opendota-mcp
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: dota2-replay-mcp
       toPorts:
         - ports:
             - port: "3000"

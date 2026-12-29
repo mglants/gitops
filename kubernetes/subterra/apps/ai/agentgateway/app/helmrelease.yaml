@@ -318,3 +318,28 @@ spec:
             mcpAuthorization:
               rules:
                 - allow: apiKey.client == "hermes"
+        - name: mcp-dota2-replay
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/dota2-replay
+          backends:
+            - mcp:
+                targets:
+                  - name: dota2-replay
+                    mcp:
+                      host: http://dota2-replay-mcp.ai.svc.cluster.local:3000/mcp
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: ${HERMES_API_KEY}
+                  metadata:
+                    client: hermes
+            mcpAuthorization:
+              rules:
+                - allow: apiKey.client == "hermes"
