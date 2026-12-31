@@ -22,7 +22,7 @@ spec:
           alertmanager:
             image:
               repository: quay.io/prometheus/alertmanager
-              tag: main@sha256:b2facffd32df7bb6c337927631e3b77d4b4b51d2c64889551288ca69f13fff0e
+              tag: main@sha256:d4bd8d0eb8447f26aa390bcefe7cb56e054f8fbcb0c8550cf7ebd31098e0fa9d
               pullPolicy: IfNotPresent
             probes:
               liveness:
