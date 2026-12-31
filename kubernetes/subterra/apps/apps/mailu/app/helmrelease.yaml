@@ -40,7 +40,7 @@ spec:
                             subPath: null
   values:
     imageRegistry: ghcr.io
-    mailuVersion: "2024.06.82" # renovate: depName=Mailu/Mailu datasource=github-releases versioning=loose
+    mailuVersion: "2024.06.85" # renovate: depName=Mailu/Mailu datasource=github-releases versioning=loose
     global:
       database:
         roundcube:
