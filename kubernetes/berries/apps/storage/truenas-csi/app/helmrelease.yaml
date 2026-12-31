@@ -12,7 +12,7 @@ spec:
       # renovate: registryUrl=https://raw.githubusercontent.com/truenas/truenas-csi/master/charts
       chart: truenas-csi
       # v1.4.0 avoids SendTargets discovery and allows 30s for iSCSI login.
-      version: 1.4.0
+      version: 1.5.0
       sourceRef:
         kind: HelmRepository
         name: truenas-csi-charts
